@@ -1,0 +1,200 @@
+import type { CaseStatus, RiskLevel } from "@/types/scam";
+
+export function formatRupiah(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined || Number.isNaN(amount)) {
+    return "Belum diketahui";
+  }
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export function formatDateTimeID(isoOrDate: string | null | undefined): string {
+  if (!isoOrDate) return "-";
+  const date = new Date(isoOrDate);
+  if (Number.isNaN(date.getTime())) return isoOrDate;
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(date) + " WIB";
+}
+
+export function formatDateID(dateStr: string | null | undefined): string {
+  if (!dateStr) return "-";
+  const date = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00+07:00`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "long",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+}
+
+export function normalizeAccountNumber(raw: string): string {
+  return raw.replace(/[^\d]/g, "");
+}
+
+export function normalizePhone(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return "62" + digits.slice(1);
+  if (digits.startsWith("8")) return "62" + digits;
+  return digits;
+}
+
+export function normalizeDomain(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return "";
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const url = new URL(withProto);
+    return url.hostname.replace(/^www\./, "");
+  } catch {
+    return trimmed
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0]
+      .split("?")[0];
+  }
+}
+
+export function generateTicketNumber(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `GH-${y}${m}${d}-${rand}`;
+}
+
+export function generateReferenceCode(prefix: string): string {
+  const now = new Date();
+  const stamp = `${String(now.getHours()).padStart(2, "0")}${String(
+    now.getMinutes()
+  ).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${stamp}-${rand}`;
+}
+
+export function statusLabel(status: CaseStatus): string {
+  switch (status) {
+    case "NEEDS_CLARIFICATION":
+      return "Perlu Klarifikasi";
+    case "AWAITING_APPROVAL":
+      return "Menunggu Izin Anda";
+    case "DISPATCHED":
+      return "Terkirim";
+    case "CANCELLED":
+      return "Dibatalkan";
+  }
+}
+
+export function statusTone(status: CaseStatus): string {
+  switch (status) {
+    case "NEEDS_CLARIFICATION":
+      return "bg-amber-50 text-amber-800 border-amber-200";
+    case "AWAITING_APPROVAL":
+      return "bg-blue-50 text-blue-800 border-blue-200";
+    case "DISPATCHED":
+      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+    case "CANCELLED":
+      return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+}
+
+export function riskTone(level: RiskLevel): {
+  badge: string;
+  bar: string;
+  text: string;
+  bg: string;
+  border: string;
+} {
+  switch (level) {
+    case "KRITIS":
+      return {
+        badge: "bg-red-600 text-white",
+        bar: "bg-red-600",
+        text: "text-red-700",
+        bg: "bg-red-50",
+        border: "border-red-200",
+      };
+    case "TINGGI":
+      return {
+        badge: "bg-orange-500 text-white",
+        bar: "bg-orange-500",
+        text: "text-orange-700",
+        bg: "bg-orange-50",
+        border: "border-orange-200",
+      };
+    case "SEDANG":
+      return {
+        badge: "bg-amber-500 text-white",
+        bar: "bg-amber-500",
+        text: "text-amber-700",
+        bg: "bg-amber-50",
+        border: "border-amber-200",
+      };
+    case "RENDAH":
+      return {
+        badge: "bg-emerald-600 text-white",
+        bar: "bg-emerald-600",
+        text: "text-emerald-700",
+        bg: "bg-emerald-50",
+        border: "border-emerald-200",
+      };
+  }
+}
+
+export function fieldLabelID(field: string): string {
+  const map: Record<string, string> = {
+    bankName: "Nama Bank / E-Wallet",
+    accountNumber: "Nomor Rekening / E-Wallet Penipu",
+    accountHolder: "Nama Pemilik Rekening",
+    amount: "Nominal Kerugian (Rp)",
+    transactionDate: "Tanggal Transfer",
+    transactionTime: "Jam Transfer",
+    scammerPhone: "Nomor HP / WhatsApp Penipu",
+    phishingUrl: "Link / Website Palsu",
+    scamPlatform: "Platform Kejadian",
+    scamCategory: "Kategori Modus",
+    referenceNumber: "Nomor Referensi Transfer",
+    chronology: "Kronologi Singkat",
+  };
+  return map[field] ?? field;
+}
+
+export function safeAscii(text: string): string {
+  // Replace characters outside WinAnsi range so pdf-lib standard fonts never crash
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, " ");
+}
+
+export function todayJakarta(): { date: string; time: string } {
+  const now = new Date();
+  const dateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const timeParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const get = (parts: Intl.DateTimeFormatPart[], type: string) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+
+  return {
+    date: `${get(dateParts, "year")}-${get(dateParts, "month")}-${get(dateParts, "day")}`,
+    time: `${get(timeParts, "hour")}:${get(timeParts, "minute")}`,
+  };
+}
