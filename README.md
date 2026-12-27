@@ -92,6 +92,42 @@ npm start
 
 ---
 
+## Contoh Penggunaan (Usage Example)
+
+1. Buka halaman utama **Darurat** (`/`).
+2. Pilih salah satu **Skenario simulasi** di panel kanan (atau tulis kronologi sendiri dan unggah maksimal 4 gambar bukti transfer/chat).
+3. Klik **Analisis bukti & susun rencana**.
+   - Jika bukti kurang jelas, agen akan berhenti di tahap **Perlu klarifikasi** dan meminta pelapor melengkapi data terlebih dahulu.
+   - Jika bukti jelas, sistem menghitung **skor risiko & Golden Hour**, mencocokkan **Buku Catatan Penipu**, dan menyiapkan **draf surat laporan PDF**.
+4. Periksa tab **Data bukti**, **Draf surat**, dan **Daftar kerja**. Koreksi bila ada angka yang keliru lalu klik **Simpan & buat ulang surat**.
+5. Pilih kanal tujuan (**Unit anti-fraud bank**, **IASC / OJK**, **Komdigi**, dan/atau **Telegram keluarga**), centang pernyataan verifikasi, lalu klik **Setuju & kirim laporan**.
+6. Simpan **Nomor tiket**, unduh PDF resmi, cek tanda terima di `/mock-inbox` atau `/riwayat`, dan selesaikan **Checklist pemulihan**.
+
+---
+
+## Akses & Kredensial Demo (Demo Credentials)
+
+- **Tanpa Login**: Seluruh halaman (`/`, `/riwayat`, `/daftar-penipu`, dan `/mock-inbox`) dapat diakses langsung **tanpa akun atau proses login**.
+- **Skenario Demo Siap Pakai**: Tersedia skenario fiktif 1 klik di panel kanan halaman utama untuk menguji alur lengkap dalam hitungan detik.
+- **Mode Fallback Lokal**: Jika API key eksternal tidak diisi, aplikasi tetap berjalan menggunakan mode demo lokal (penyimpanan `.data/store.json`).
+
+---
+
 ## Catatan Keamanan & Kepatuhan
 - Seluruh data awal di `supabase/schema.sql` dan `src/lib/db/seed-data.ts` adalah **data fiktif untuk demonstrasi** (domain menggunakan `.example.com` / `.example.net`).
 - Pengiriman ke Bank, IASC/OJK, dan Komdigi dilakukan ke endpoint tiruan (`mock`). Jika terjadi penipuan uang asli di Indonesia, segera lapor langsung ke call center resmi bank Anda dan portal resmi Indonesia Anti-Scam Centre (IASC / OJK).
+
+---
+
+## Lisensi & Atribusi (License & Acknowledgments)
+
+- **Lisensi Proyek**: MIT License (hak cipta sepenuhnya milik tim pengembang).
+- **Library & Layanan Pihak Ketiga**:
+  - [Next.js](https://nextjs.org/) (MIT) & [React](https://react.dev/) (MIT)
+  - [Tailwind CSS](https://tailwindcss.com/) (MIT) & [Lucide Icons](https://lucide.dev/) (ISC)
+  - [`@google/genai`](https://www.npmjs.com/package/@google/genai) (Apache-2.0) untuk integrasi Gemini Flash
+  - [`@supabase/supabase-js`](https://supabase.com/) (MIT) untuk integrasi PostgreSQL
+  - [`pdf-lib`](https://pdf-lib.js.org/) (MIT) untuk pembuatan surat laporan PDF
+  - [`zod`](https://zod.dev/) (MIT) untuk validasi skema data
+  - Font [IBM Plex Sans & IBM Plex Mono](https://www.ibm.com/plex/) (SIL Open Font License 1.1)
+- **Pengembangan Antarmuka**: Penyempurnaan UI mengacu pada prinsip desain dari skill `unslop` oleh Damir Sokolovsky (`@heydamir`, CC BY 4.0).
