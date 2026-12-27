@@ -94,13 +94,13 @@ export function statusLabel(status: CaseStatus): string {
 export function statusTone(status: CaseStatus): string {
   switch (status) {
     case "NEEDS_CLARIFICATION":
-      return "bg-amber-50 text-amber-800 border-amber-200";
+      return "bg-caution-soft text-caution border-caution-border";
     case "AWAITING_APPROVAL":
-      return "bg-blue-50 text-blue-800 border-blue-200";
+      return "bg-raised text-ink border-line-strong";
     case "DISPATCHED":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+      return "bg-positive-soft text-positive border-positive-border";
     case "CANCELLED":
-      return "bg-slate-100 text-slate-600 border-slate-200";
+      return "bg-raised text-ink-muted border-line";
   }
 }
 
@@ -110,39 +110,44 @@ export function riskTone(level: RiskLevel): {
   text: string;
   bg: string;
   border: string;
+  dot: string;
 } {
   switch (level) {
     case "KRITIS":
       return {
-        badge: "bg-red-600 text-white",
-        bar: "bg-red-600",
-        text: "text-red-700",
-        bg: "bg-red-50",
-        border: "border-red-200",
+        badge: "bg-signal-soft text-signal border border-signal-border",
+        bar: "bg-signal",
+        text: "text-signal",
+        bg: "bg-surface",
+        border: "border-signal-border",
+        dot: "bg-signal",
       };
     case "TINGGI":
       return {
-        badge: "bg-orange-500 text-white",
-        bar: "bg-orange-500",
-        text: "text-orange-700",
-        bg: "bg-orange-50",
-        border: "border-orange-200",
+        badge: "bg-caution-soft text-caution border border-caution-border",
+        bar: "bg-[#c2410c]",
+        text: "text-[#c2410c]",
+        bg: "bg-surface",
+        border: "border-caution-border",
+        dot: "bg-[#c2410c]",
       };
     case "SEDANG":
       return {
-        badge: "bg-amber-500 text-white",
-        bar: "bg-amber-500",
-        text: "text-amber-700",
-        bg: "bg-amber-50",
-        border: "border-amber-200",
+        badge: "bg-caution-soft text-caution border border-caution-border",
+        bar: "bg-caution",
+        text: "text-caution",
+        bg: "bg-surface",
+        border: "border-line",
+        dot: "bg-caution",
       };
     case "RENDAH":
       return {
-        badge: "bg-emerald-600 text-white",
-        bar: "bg-emerald-600",
-        text: "text-emerald-700",
-        bg: "bg-emerald-50",
-        border: "border-emerald-200",
+        badge: "bg-positive-soft text-positive border border-positive-border",
+        bar: "bg-positive",
+        text: "text-positive",
+        bg: "bg-surface",
+        border: "border-line",
+        dot: "bg-positive",
       };
   }
 }

@@ -9,31 +9,45 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        canvas: "#f7f7f5",
+        surface: "#ffffff",
+        raised: "#f1f1ee",
         ink: {
-          950: "#070D19",
-          900: "#0F172A",
-          800: "#1E293B",
-          700: "#334155",
-          500: "#64748B",
+          DEFAULT: "#141413",
+          secondary: "#4a4a46",
+          muted: "#6d6d68",
+        },
+        line: {
+          DEFAULT: "rgba(20, 20, 19, 0.09)",
+          strong: "rgba(20, 20, 19, 0.16)",
         },
         signal: {
-          red: "#DC2626",
-          "red-soft": "#FEF2F2",
-          amber: "#D97706",
-          "amber-soft": "#FFFBEB",
-          emerald: "#059669",
-          "emerald-soft": "#ECFDF5",
-          blue: "#1D4ED8",
-          "blue-soft": "#EFF6FF",
+          DEFAULT: "#b91c1c",
+          hover: "#991b1b",
+          soft: "#fef2f2",
+          border: "rgba(185, 28, 28, 0.22)",
+        },
+        positive: {
+          DEFAULT: "#15803d",
+          soft: "#f0fdf4",
+          border: "rgba(21, 128, 61, 0.22)",
+        },
+        caution: {
+          DEFAULT: "#a16207",
+          soft: "#fefce8",
+          border: "rgba(161, 98, 7, 0.24)",
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["var(--font-ibm-plex-sans)", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["var(--font-ibm-plex-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        soft: "0 2px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)",
-        card: "0 8px 32px -8px rgba(15, 23, 42, 0.09), 0 2px 8px -2px rgba(15, 23, 42, 0.04)",
+        subtle: "0 1px 2px rgba(20, 20, 19, 0.05)",
+        float: "0 8px 24px rgba(20, 20, 19, 0.08)",
+      },
+      transitionTimingFunction: {
+        ease: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

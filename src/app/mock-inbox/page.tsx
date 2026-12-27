@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowRight,
   Building2,
+  Check,
+  Copy,
   GlobeLock,
   HeartHandshake,
   Inbox,
@@ -20,16 +23,17 @@ const TABS: Array<{
   icon: typeof Inbox;
 }> = [
   { key: "all", label: "Semua", icon: Inbox },
-  { key: "bank", label: "Bank (Mock)", icon: Landmark },
-  { key: "iasc", label: "IASC / OJK (Mock)", icon: Building2 },
-  { key: "komdigi", label: "Komdigi (Mock)", icon: GlobeLock },
-  { key: "telegram", label: "Telegram Keluarga", icon: HeartHandshake },
+  { key: "bank", label: "Bank", icon: Landmark },
+  { key: "iasc", label: "IASC / OJK", icon: Building2 },
+  { key: "komdigi", label: "Komdigi", icon: GlobeLock },
+  { key: "telegram", label: "Telegram", icon: HeartHandshake },
 ];
 
 export default function MockInboxPage() {
   const [tab, setTab] = useState<DispatchChannel | "all">("all");
   const [logs, setLogs] = useState<DispatchLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadLogs = useCallback(async (selected: DispatchChannel | "all") => {
     setLoading(true);
@@ -50,114 +54,136 @@ export default function MockInboxPage() {
     loadLogs(tab);
   }, [tab, loadLogs]);
 
+  function copyRef(id: string, value: string) {
+    navigator.clipboard.writeText(value);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1600);
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="space-y-6 animate-enter">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-950 flex items-center gap-2">
-            <Inbox className="h-6 w-6 text-slate-700" />
-            Inbox Instansi Tiruan &amp; Log Telegram
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+            Inbox instansi &amp; log Telegram
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Bukti nyata bahwa setelah kamu menekan <strong>SETUJU</strong>, laporan langsung mendarat di endpoint Bank, IASC/OJK, Komdigi, dan Telegram keluarga.
+          <p className="text-sm text-ink-secondary mt-1">
+            Catatan pengiriman yang mendarat di endpoint simulasi bank, IASC/OJK, Komdigi, dan Telegram keluarga setelah disetujui pelapor
           </p>
         </div>
         <button
           type="button"
           onClick={() => loadLogs(tab)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 shrink-0"
+          className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg border border-line-strong bg-surface hover:bg-raised px-3.5 text-xs font-medium text-ink shrink-0 self-start sm:self-auto"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Muat Ulang
+          <RefreshCw
+            className={`h-3.5 w-3.5 text-ink-muted ${loading ? "animate-spin" : ""}`}
+            strokeWidth={1.5}
+          />
+          Muat ulang
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border transition-colors ${
+            className={`btn-press inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium border ${
               tab === key
-                ? "bg-slate-950 text-white border-slate-950"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                ? "bg-ink text-surface border-ink"
+                : "bg-surface text-ink-secondary border-line hover:bg-raised hover:text-ink"
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
             {label}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 flex items-center justify-center gap-2">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Memuat inbox pengiriman...
+        <div className="bg-surface border border-line rounded-2xl p-10 text-center text-sm text-ink-muted flex items-center justify-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Memuat inbox pengiriman
         </div>
       ) : logs.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-2">
-          <Inbox className="h-10 w-10 text-slate-400 mx-auto" />
-          <h2 className="font-bold text-slate-900">Inbox masih kosong</h2>
-          <p className="text-sm text-slate-500">
-            Laporan baru muncul di sini setelah pelapor menekan tombol{" "}
-            <strong>SETUJU &amp; KIRIM SEKARANG</strong>.
+        <div className="bg-surface border border-line rounded-2xl p-12 text-center space-y-2">
+          <Inbox className="h-8 w-8 text-ink-muted mx-auto" strokeWidth={1.5} />
+          <h2 className="font-medium text-ink">Inbox masih kosong</h2>
+          <p className="text-sm text-ink-secondary">
+            Laporan muncul di sini setelah pelapor menekan Setuju &amp; kirim laporan
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-line border border-line rounded-2xl bg-surface overflow-hidden shadow-subtle">
           {logs.map((log) => (
-            <div
+            <article
               key={log.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-soft space-y-2.5"
+              className="p-5 space-y-2.5 hover:bg-canvas/60 transition-colors"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-slate-900 text-white">
+                  <span className="font-mono text-xs font-medium px-2 py-0.5 rounded bg-raised border border-line text-ink tabular-nums">
                     {log.ticket_number}
                   </span>
-                  <span className="font-bold text-sm text-slate-900">
+                  <span className="font-medium text-sm text-ink">
                     {log.recipient_name}
                   </span>
-                  <span
-                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                      log.delivery_mode === "telegram_live"
-                        ? "bg-blue-600 text-white"
-                        : log.delivery_mode === "telegram_simulated"
-                          ? "bg-amber-100 text-amber-800 border border-amber-200"
-                          : "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                    }`}
-                  >
+                  <span className="text-xs font-mono text-ink-muted">
                     {log.delivery_mode === "telegram_live"
-                      ? "Telegram Live"
+                      ? "Telegram live"
                       : log.delivery_mode === "telegram_simulated"
-                        ? "Telegram Simulasi"
-                        : "Mock Endpoint"}
+                        ? "Telegram simulasi"
+                        : "Mock endpoint"}
                   </span>
                 </div>
-                <span className="text-xs text-slate-500 font-mono">
+                <span className="text-xs text-ink-muted font-mono tabular-nums">
                   {formatDateTimeID(log.sent_at)}
                 </span>
               </div>
 
-              <div className="text-xs font-mono text-slate-600">
-                Nomor Referensi: <strong className="text-slate-900">{log.reference_number}</strong> · Status:{" "}
-                <strong className={log.status === "sent" ? "text-emerald-700" : "text-red-700"}>
-                  {log.status.toUpperCase()}
-                </strong>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-ink-muted">
+                <span>Ref: {log.reference_number}</span>
+                <button
+                  type="button"
+                  onClick={() => copyRef(log.id, log.reference_number)}
+                  className="btn-press rounded p-0.5 hover:bg-raised text-ink-muted hover:text-ink"
+                  title="Salin nomor referensi"
+                >
+                  {copiedId === log.id ? (
+                    <Check
+                      className="h-3 w-3 text-positive"
+                      strokeWidth={2}
+                    />
+                  ) : (
+                    <Copy className="h-3 w-3" strokeWidth={1.5} />
+                  )}
+                </button>
+                <span>·</span>
+                <span
+                  className={
+                    log.status === "sent" ? "text-positive" : "text-signal"
+                  }
+                >
+                  {log.status === "sent" ? "Terkirim" : "Gagal"}
+                </span>
               </div>
 
-              <p className="text-sm text-slate-700">{log.response_summary}</p>
+              <p className="text-sm text-ink-secondary leading-relaxed">
+                {log.response_summary}
+              </p>
 
-              <div className="flex justify-end">
+              <div className="flex justify-end pt-1">
                 <Link
                   href={`/?case=${log.case_id}`}
-                  className="text-xs font-semibold text-blue-700 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:underline underline-offset-4"
                 >
-                  Buka Kasus {log.ticket_number} →
+                  Buka kasus {log.ticket_number}
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

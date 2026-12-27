@@ -11,51 +11,85 @@ import type { TaskPlanItem } from "@/types/scam";
 
 export function TaskPlanList({ items }: { items: TaskPlanItem[] }) {
   return (
-    <div className="space-y-2.5">
+    <div className="divide-y divide-line border border-line rounded-xl bg-surface overflow-hidden">
       {items.map((item, idx) => {
         const icon = (() => {
           switch (item.status) {
             case "done":
-              return <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />;
+              return (
+                <CheckCircle2
+                  className="h-4 w-4 text-positive shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
             case "in_progress":
-              return <Loader2 className="h-5 w-5 text-blue-600 animate-spin shrink-0" />;
+              return (
+                <Loader2
+                  className="h-4 w-4 text-ink animate-spin shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
             case "waiting_human":
-              return <Hand className="h-5 w-5 text-amber-600 shrink-0" />;
+              return (
+                <Hand
+                  className="h-4 w-4 text-caution shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
             case "blocked":
-              return <Ban className="h-5 w-5 text-red-600 shrink-0" />;
+              return (
+                <Ban
+                  className="h-4 w-4 text-signal shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
             case "skipped":
-              return <MinusCircle className="h-5 w-5 text-slate-400 shrink-0" />;
+              return (
+                <MinusCircle
+                  className="h-4 w-4 text-ink-muted shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
             default:
-              return <Clock className="h-5 w-5 text-slate-400 shrink-0" />;
+              return (
+                <Clock
+                  className="h-4 w-4 text-ink-muted shrink-0"
+                  strokeWidth={1.5}
+                />
+              );
           }
         })();
 
-        const ring =
+        const bg =
           item.status === "waiting_human"
-            ? "border-amber-200 bg-amber-50/70"
+            ? "bg-caution-soft/50"
             : item.status === "in_progress"
-              ? "border-blue-200 bg-blue-50/60"
+              ? "bg-raised/70"
               : item.status === "blocked"
-                ? "border-red-200 bg-red-50/60"
-                : "border-slate-200 bg-white";
+                ? "bg-signal-soft/50"
+                : "bg-surface";
 
         return (
           <div
             key={item.id}
-            className={`flex items-start gap-3 rounded-xl border p-3.5 transition-all ${ring}`}
+            className={`flex items-start gap-3 p-4 transition-colors ${bg}`}
           >
-            <div className="mt-0.5">{icon}</div>
+            <div className="mt-0.5 flex h-5 w-5 items-center justify-center shrink-0">
+              {icon}
+            </div>
             <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono font-semibold text-slate-400">
-                  0{idx + 1}
-                </span>
-                <span className="font-semibold text-sm text-slate-900">
-                  {item.title}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-mono text-ink-muted tabular-nums shrink-0">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="font-medium text-sm text-ink">
+                    {item.title}
+                  </span>
+                </div>
                 <RoleBadge actor={item.actor} />
               </div>
-              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
                 {item.detail}
               </p>
             </div>
