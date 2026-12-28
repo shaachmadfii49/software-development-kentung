@@ -59,42 +59,48 @@ export default function MockInboxPage() {
   }
 
   return (
-    <div className="space-y-6 animate-enter">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="mx-auto w-full max-w-3xl space-y-5 animate-enter">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-ink">
             Inbox instansi &amp; log Telegram
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Catatan pengiriman yang mendarat di endpoint simulasi bank, IASC/OJK, Komdigi, dan Telegram keluarga setelah disetujui pelapor
+            Lihat pengiriman ke endpoint simulasi bank, IASC/OJK, Komdigi, dan Telegram keluarga setelah pelapor menyetujui.
           </p>
         </div>
         <button
           type="button"
           onClick={() => loadLogs(tab)}
-          className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg border border-line-strong bg-surface hover:bg-raised px-3.5 text-xs font-medium text-ink shrink-0 self-start sm:self-auto"
+          className="btn-press inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface hover:bg-raised px-4 text-sm font-medium text-ink shrink-0"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 text-ink-muted ${loading ? "animate-spin" : ""}`}
+            className={`h-4 w-4 text-ink-muted ${loading ? "animate-spin" : ""}`}
             strokeWidth={1.5}
           />
           Muat ulang
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Filter kanal pengiriman"
+        className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0"
+      >
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`btn-press inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium border ${
+            className={`btn-press -mb-px inline-flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium transition-colors ${
               tab === key
-                ? "bg-ink text-surface border-ink"
-                : "bg-surface text-ink-secondary border-line hover:bg-raised hover:text-ink"
+                ? "border-ink text-ink"
+                : "border-transparent text-ink-secondary hover:text-ink"
             }`}
           >
-            <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Icon className="h-4 w-4" strokeWidth={1.5} />
             {label}
           </button>
         ))}
@@ -106,7 +112,7 @@ export default function MockInboxPage() {
           Memuat inbox pengiriman
         </div>
       ) : logs.length === 0 ? (
-        <div className="bg-surface border border-line rounded-2xl p-12 text-center space-y-2">
+        <div className="bg-surface border border-line rounded-2xl p-10 text-center space-y-2">
           <Inbox className="h-8 w-8 text-ink-muted mx-auto" strokeWidth={1.5} />
           <h2 className="font-medium text-ink">Inbox masih kosong</h2>
           <p className="text-sm text-ink-secondary">
@@ -114,71 +120,67 @@ export default function MockInboxPage() {
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-line border border-line rounded-2xl bg-surface overflow-hidden shadow-subtle">
+        <div className="space-y-3">
           {logs.map((log) => (
             <article
               key={log.id}
-              className="p-5 space-y-2.5 hover:bg-canvas/60 transition-colors"
+              className="bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-subtle space-y-3"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-medium px-2 py-0.5 rounded bg-raised border border-line text-ink tabular-nums">
-                    {log.ticket_number}
-                  </span>
-                  <span className="font-medium text-sm text-ink">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="font-medium text-sm text-ink break-words">
                     {log.recipient_name}
-                  </span>
-                  <span className="text-xs font-mono text-ink-muted">
+                  </div>
+                  <div className="text-xs font-mono text-ink-muted">
                     {log.delivery_mode === "telegram_live"
                       ? "Telegram live"
                       : log.delivery_mode === "telegram_simulated"
                         ? "Telegram simulasi"
                         : "Mock endpoint"}
-                  </span>
+                  </div>
                 </div>
-                <span className="text-xs text-ink-muted font-mono tabular-nums">
-                  {formatDateTimeID(log.sent_at)}
+                <span
+                  className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
+                    log.status === "sent"
+                      ? "bg-positive-soft text-positive border-positive-border"
+                      : "bg-signal-soft text-signal border-signal-border"
+                  }`}
+                >
+                  {log.status === "sent" ? "Terkirim" : "Gagal"}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-ink-muted">
-                <span>Ref: {log.reference_number}</span>
+                <span className="font-medium px-2 py-1 rounded bg-raised border border-line text-ink tabular-nums">
+                  {log.ticket_number}
+                </span>
+                <span className="break-all">Ref: {log.reference_number}</span>
                 <button
                   type="button"
                   onClick={() => copyRef(log.id, log.reference_number)}
-                  className="btn-press rounded p-0.5 hover:bg-raised text-ink-muted hover:text-ink"
+                  className="btn-press inline-flex h-11 w-11 items-center justify-center rounded hover:bg-raised text-ink-muted hover:text-ink"
                   title="Salin nomor referensi"
+                  aria-label="Salin nomor referensi"
                 >
                   {copiedId === log.id ? (
-                    <Check
-                      className="h-3 w-3 text-positive"
-                      strokeWidth={2}
-                    />
+                    <Check className="h-4 w-4 text-positive" strokeWidth={2} />
                   ) : (
-                    <Copy className="h-3 w-3" strokeWidth={1.5} />
+                    <Copy className="h-4 w-4" strokeWidth={1.5} />
                   )}
                 </button>
-                <span>·</span>
-                <span
-                  className={
-                    log.status === "sent" ? "text-positive" : "text-signal"
-                  }
-                >
-                  {log.status === "sent" ? "Terkirim" : "Gagal"}
-                </span>
               </div>
 
               <p className="text-sm text-ink-secondary leading-relaxed">
                 {log.response_summary}
               </p>
 
-              <div className="flex justify-end pt-1">
+              <div className="flex justify-end border-t border-line pt-3">
                 <Link
                   href={`/?case=${log.case_id}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:underline underline-offset-4"
+                  className="btn-press inline-flex h-11 items-center gap-1.5 px-3 text-sm font-medium text-ink hover:underline underline-offset-4"
                 >
                   Buka kasus {log.ticket_number}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </Link>
               </div>
             </article>
