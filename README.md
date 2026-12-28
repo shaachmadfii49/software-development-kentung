@@ -59,7 +59,7 @@ npm -v
 npm install
 ```
 
-### 3. Konfigurasi `.env.local` (Opsional untuk Mode Demo!)
+### 3. Variabel Lingkungan (`.env.local`, Opsional untuk Mode Demo!)
 Salin `.env.example` menjadi `.env.local`:
 ```powershell
 Copy-Item .env.example .env.local
@@ -95,12 +95,12 @@ npm start
 ## Contoh Penggunaan (Usage Example)
 
 1. Buka halaman utama **Darurat** (`/`).
-2. Pilih salah satu **Skenario simulasi** di panel kanan (atau tulis kronologi sendiri dan unggah maksimal 4 gambar bukti transfer/chat).
+2. Di langkah **Cerita**, klik **Coba skenario demo** atau tulis kronologi sendiri, lalu lanjut ke langkah **Bukti** dan unggah maksimal 4 gambar bukti transfer/chat.
 3. Klik **Analisis bukti & susun rencana**.
    - Jika bukti kurang jelas, agen akan berhenti di tahap **Perlu klarifikasi** dan meminta pelapor melengkapi data terlebih dahulu.
    - Jika bukti jelas, sistem menghitung **skor risiko & Golden Hour**, mencocokkan **Buku Catatan Penipu**, dan menyiapkan **draf surat laporan PDF**.
-4. Periksa tab **Data bukti**, **Draf surat**, dan **Daftar kerja**. Koreksi bila ada angka yang keliru lalu klik **Simpan & buat ulang surat**.
-5. Pilih kanal tujuan (**Unit anti-fraud bank**, **IASC / OJK**, **Komdigi**, dan/atau **Telegram keluarga**), centang pernyataan verifikasi, lalu klik **Setuju & kirim laporan**.
+4. Di langkah **Periksa**, cek data hasil AI dan draf surat. Koreksi bila ada angka yang keliru lalu klik **Simpan & buat ulang surat**.
+5. Di langkah **Setujui**, pilih kanal tujuan (**Unit anti-fraud bank**, **IASC / OJK**, **Komdigi**, dan/atau **Telegram keluarga**), centang pernyataan verifikasi, lalu klik **Setuju & kirim laporan**.
 6. Simpan **Nomor tiket**, unduh PDF resmi, cek tanda terima di `/mock-inbox` atau `/riwayat`, dan selesaikan **Checklist pemulihan**.
 
 ---
@@ -108,7 +108,7 @@ npm start
 ## Akses & Kredensial Demo (Demo Credentials)
 
 - **Tanpa Login**: Seluruh halaman (`/`, `/riwayat`, `/daftar-penipu`, dan `/mock-inbox`) dapat diakses langsung **tanpa akun atau proses login**.
-- **Skenario Demo Siap Pakai**: Tersedia skenario fiktif 1 klik di panel kanan halaman utama untuk menguji alur lengkap dalam hitungan detik.
+- **Skenario Demo Siap Pakai**: Tersedia skenario fiktif 1 klik lewat tombol **Coba skenario demo** di langkah Cerita untuk menguji alur lengkap dalam hitungan detik.
 - **Mode Fallback Lokal**: Jika API key eksternal tidak diisi, aplikasi tetap berjalan menggunakan mode demo lokal (penyimpanan `.data/store.json`).
 
 ---
@@ -129,5 +129,5 @@ npm start
   - [`@supabase/supabase-js`](https://supabase.com/) (MIT) untuk integrasi PostgreSQL
   - [`pdf-lib`](https://pdf-lib.js.org/) (MIT) untuk pembuatan surat laporan PDF
   - [`zod`](https://zod.dev/) (MIT) untuk validasi skema data
-  - Font [IBM Plex Sans & IBM Plex Mono](https://www.ibm.com/plex/) (SIL Open Font License 1.1)
+  - Font [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) dan [Atkinson Hyperlegible](https://fonts.google.com/specimen/Atkinson+Hyperlegible) (SIL Open Font License 1.1)
 - **Pengembangan Antarmuka**: Penyempurnaan UI mengacu pada prinsip desain dari skill `unslop` oleh Damir Sokolovsky (`@heydamir`, CC BY 4.0).
