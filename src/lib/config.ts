@@ -1,23 +1,19 @@
 import type { SystemHealthStatus } from "@/types/scam";
 
+const env = (key: string, fallback = "") => process.env[key]?.trim() || fallback;
+
 export function getServerConfig() {
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
-  const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-  const groqApiKey = process.env.GROQ_API_KEY?.trim() || "";
-  const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
-  const groqVisionModel =
-    process.env.GROQ_VISION_MODEL?.trim() || "meta-llama/llama-4-scout-17b-16e-instruct";
-  const supabaseUrl = process.env.SUPABASE_URL?.trim() || "";
-  const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
-  const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || "";
-  const telegramChatId = process.env.TELEGRAM_CHAT_ID?.trim() || "";
+  const supabaseUrl = env("SUPABASE_URL");
+  const supabaseServiceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY");
+  const telegramBotToken = env("TELEGRAM_BOT_TOKEN");
+  const telegramChatId = env("TELEGRAM_CHAT_ID");
 
   return {
-    geminiApiKey,
-    geminiModel,
-    groqApiKey,
-    groqModel,
-    groqVisionModel,
+    geminiApiKey: env("GEMINI_API_KEY"),
+    geminiModel: env("GEMINI_MODEL", "gemini-2.5-flash"),
+    groqApiKey: env("GROQ_API_KEY"),
+    groqModel: env("GROQ_MODEL", "llama-3.3-70b-versatile"),
+    groqVisionModel: env("GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct"),
     supabaseUrl,
     supabaseServiceRoleKey,
     telegramBotToken,

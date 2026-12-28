@@ -39,7 +39,7 @@ export function PdfPreviewModal({
         className="animate-enter w-full max-w-4xl h-[86vh] bg-surface rounded-2xl shadow-float border border-line flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3 bg-surface">
+        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-medium text-ink text-sm truncate">
               Surat laporan PDF · <span className="font-mono">{ticketNumber}</span>

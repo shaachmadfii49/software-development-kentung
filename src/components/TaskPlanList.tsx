@@ -1,81 +1,36 @@
+import type { LucideIcon } from "lucide-react";
 import {
+  Ban,
   CheckCircle2,
   Clock,
   Hand,
   Loader2,
-  Ban,
   MinusCircle,
 } from "lucide-react";
 import { RoleBadge } from "@/components/RoleBadge";
 import type { TaskPlanItem } from "@/types/scam";
 
+const STATUS: Record<string, { icon: LucideIcon; tone: string; bg: string }> = {
+  done: { icon: CheckCircle2, tone: "text-positive", bg: "bg-surface" },
+  in_progress: { icon: Loader2, tone: "text-ink animate-spin", bg: "bg-raised/70" },
+  waiting_human: { icon: Hand, tone: "text-caution", bg: "bg-caution-soft/50" },
+  blocked: { icon: Ban, tone: "text-signal", bg: "bg-signal-soft/50" },
+  skipped: { icon: MinusCircle, tone: "text-ink-muted", bg: "bg-surface" },
+  default: { icon: Clock, tone: "text-ink-muted", bg: "bg-surface" },
+};
+
 export function TaskPlanList({ items }: { items: TaskPlanItem[] }) {
   return (
     <div className="divide-y divide-line border border-line rounded-xl bg-surface overflow-hidden">
       {items.map((item, idx) => {
-        const icon = (() => {
-          switch (item.status) {
-            case "done":
-              return (
-                <CheckCircle2
-                  className="h-4 w-4 text-positive shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-            case "in_progress":
-              return (
-                <Loader2
-                  className="h-4 w-4 text-ink animate-spin shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-            case "waiting_human":
-              return (
-                <Hand
-                  className="h-4 w-4 text-caution shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-            case "blocked":
-              return (
-                <Ban
-                  className="h-4 w-4 text-signal shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-            case "skipped":
-              return (
-                <MinusCircle
-                  className="h-4 w-4 text-ink-muted shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-            default:
-              return (
-                <Clock
-                  className="h-4 w-4 text-ink-muted shrink-0"
-                  strokeWidth={1.5}
-                />
-              );
-          }
-        })();
-
-        const bg =
-          item.status === "waiting_human"
-            ? "bg-caution-soft/50"
-            : item.status === "in_progress"
-              ? "bg-raised/70"
-              : item.status === "blocked"
-                ? "bg-signal-soft/50"
-                : "bg-surface";
-
+        const { icon: Icon, tone, bg } = STATUS[item.status] ?? STATUS.default;
         return (
           <div
             key={item.id}
             className={`flex items-start gap-3 p-4 transition-colors ${bg}`}
           >
             <div className="mt-0.5 flex h-5 w-5 items-center justify-center shrink-0">
-              {icon}
+              <Icon className={`h-4 w-4 shrink-0 ${tone}`} strokeWidth={1.5} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -36,8 +36,7 @@ function parseDataUrl(dataUrl: string): { mimeType: string; base64: string } | n
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> {
-  const trimmed = raw.trim();
-  const fenced = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+  const fenced = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
   try {
     return JSON.parse(fenced) as Record<string, unknown>;
   } catch {
@@ -54,15 +53,10 @@ function extractJsonObject(raw: string): Record<string, unknown> {
  * Fallback heuristik deterministik jika GEMINI_API_KEY & GROQ_API_KEY belum diisi.
  * Tetap anti-ngarang: kalau nominal/rekening tidak tertulis, dikosongkan dan masuk uncertainFields!
  */
-function heuristicExtract(
-  userStory: string,
-  evidenceCount: number
-): ExtractedScamData {
-  const text = userStory;
+function heuristicExtract(text: string, evidenceCount: number): ExtractedScamData {
   const lower = text.toLowerCase();
   const { date, time } = todayJakarta();
 
-  // Bank / e-wallet
   let bankName = "";
   if (/\bbca\b/i.test(text)) bankName = "BCA";
   else if (/\bmandiri\b/i.test(text)) bankName = "Mandiri";
@@ -76,20 +70,19 @@ function heuristicExtract(
   else if (/\bgopay\b/i.test(text)) bankName = "GoPay";
   else if (/\bshopeepay\b/i.test(text)) bankName = "ShopeePay";
 
-  // Account number (9-18 digits, not starting with 08 phone if another exists)
+  // Account number: 9-18 digits, skipping the scammer phone number
   const longDigitMatches = Array.from(text.matchAll(/\b\d{9,18}\b/g)).map((m) => m[0]);
   const phoneMatch = text.match(/(?:\+62|62|0)8\d{8,12}/);
   const scammerPhone = phoneMatch ? phoneMatch[0] : "";
   const accountNumber =
     longDigitMatches.find((n) => n !== scammerPhone.replace(/[^\d]/g, "")) ?? "";
 
-  // Account holder (a.n. NAME)
   const holderMatch = text.match(
     /(?:a\.?\s*n\.?|atas nama)\s+([A-Za-z][A-Za-z\s.]{2,36}?)(?=\s+(?:sekitar|pukul|jam|no\.?|nomor|ref|tanggal|tgl|rp|$)|[.,!]|$)/i
   );
   const accountHolder = holderMatch ? holderMatch[1].trim() : "";
 
-  // Amount (Rp 4.500.000 / 4,5 juta / 500rb)
+  // Amount: "Rp 4.500.000" or "4,5 juta"
   let amount: number | null = null;
   const rpMatch = text.match(/rp\.?\s*([\d.,]+)/i);
   if (rpMatch) {
@@ -104,15 +97,13 @@ function heuristicExtract(
     }
   }
 
-  // URL phishing
   const urlMatch = text.match(/https?:\/\/[^\s)>,]+/i);
   const phishingUrl = urlMatch ? urlMatch[0].replace(/[.,!]+$/, "") : "";
 
-  // Reference number
   const refMatch = text.match(/(?:ref|referensi|trf)[-:\s]*([A-Z0-9-]{6,22})/i);
   const referenceNumber = refMatch ? refMatch[1].toUpperCase() : "";
 
-  // Relative minutes ago
+  // "N menit lalu" shifts the transfer time back from now
   let transactionDate = date;
   let transactionTime = time;
   const minsAgoMatch = text.match(/(\d{1,3})\s*menit\s*(?:lalu|yang lalu|tadi)/i);
@@ -128,7 +119,6 @@ function heuristicExtract(
     transactionTime = `${tParts.find((p) => p.type === "hour")?.value}:${tParts.find((p) => p.type === "minute")?.value}`;
   }
 
-  // Platform & category
   let scamPlatform = "Tidak disebutkan";
   if (/\bwa\b|whatsapp/i.test(text)) scamPlatform = "WhatsApp";
   else if (/telegram/i.test(text)) scamPlatform = "Telegram";
@@ -148,9 +138,7 @@ function heuristicExtract(
   }
 
   const uncertainFields: string[] = [];
-  const blurryHint = /buram|kepotong|blur|lupa|tidak jelas|nggak jelas|agak gelap|sejutaan|kira-kira/i.test(
-    lower
-  );
+  const blurryHint = /buram|kepotong|blur|lupa|tidak jelas|nggak jelas|agak gelap|sejutaan|kira-kira/i.test(lower);
 
   if (!bankName) uncertainFields.push("bankName");
   if (!accountNumber) uncertainFields.push("accountNumber");
@@ -211,6 +199,24 @@ ATURAN ANTI-NGARANG (WAJIB):
    - uncertainFields (array string dari nama field yang buram/meragukan/hilang)
    - aiNotes (string catatan jujur singkat dalam Bahasa Indonesia tentang kejelasan bukti)`;
 
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+/** Returns the assistant message text, or null when Groq answers with a non-OK status. */
+async function groqChat(body: Record<string, unknown>, timeoutMs: number): Promise<string | null> {
+  const res = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getServerConfig().groqApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  return json.choices?.[0]?.message?.content ?? "";
+}
+
 export async function analyzeEvidenceWithAI(
   userStory: string,
   evidenceFiles: EvidenceUploadInput[]
@@ -225,6 +231,15 @@ ${userStory}
 Jumlah lampiran bukti gambar: ${evidenceFiles.length}.
 Ekstrak seluruh fakta secara jujur ke format JSON.`;
 
+  const finish = (validated: z.infer<typeof ExtractedSchema>, provider: string) => ({
+    data: {
+      ...validated,
+      transactionDate: validated.transactionDate || date,
+      chronology: validated.chronology || userStory.trim(),
+    },
+    provider,
+  });
+
   // 1. Primary AI: Google Gemini Flash via @google/genai
   if (cfg.geminiApiKey) {
     try {
@@ -236,35 +251,18 @@ Ekstrak seluruh fakta secara jujur ke format JSON.`;
       for (const file of evidenceFiles.slice(0, 4)) {
         const parsed = parseDataUrl(file.dataUrl);
         if (parsed && parsed.mimeType.startsWith("image/")) {
-          parts.push({
-            inlineData: {
-              mimeType: parsed.mimeType,
-              data: parsed.base64,
-            },
-          });
+          parts.push({ inlineData: { mimeType: parsed.mimeType, data: parsed.base64 } });
         }
       }
 
       const response = await ai.models.generateContent({
         model: cfg.geminiModel,
         contents: [{ role: "user", parts }],
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-        },
+        config: { responseMimeType: "application/json", temperature: 0.1 },
       });
 
-      const rawText = response.text ?? "";
-      const parsedJson = extractJsonObject(rawText);
-      const validated = ExtractedSchema.parse(parsedJson);
-      return {
-        data: {
-          ...validated,
-          transactionDate: validated.transactionDate || date,
-          chronology: validated.chronology || userStory.trim(),
-        },
-        provider: `Gemini Flash (${cfg.geminiModel})`,
-      };
+      const validated = ExtractedSchema.parse(extractJsonObject(response.text ?? ""));
+      return finish(validated, `Gemini Flash (${cfg.geminiModel})`);
     } catch (err) {
       console.warn("Gemini extraction failed, trying Groq fallback:", err);
     }
@@ -273,29 +271,19 @@ Ekstrak seluruh fakta secara jujur ke format JSON.`;
   // 2. Fallback AI: Groq API (vision if image attached, else Llama 3.3 70B)
   if (cfg.groqApiKey) {
     try {
-      const hasImages = evidenceFiles.some((f) => f.mimeType.startsWith("image/"));
-      const model = hasImages ? cfg.groqVisionModel : cfg.groqModel;
+      const images = evidenceFiles.filter((f) => f.mimeType.startsWith("image/"));
+      const model = images.length > 0 ? cfg.groqVisionModel : cfg.groqModel;
 
-      const userContent = hasImages
-        ? [
-            { type: "text", text: userPrompt },
-            ...evidenceFiles
-              .filter((f) => f.mimeType.startsWith("image/"))
-              .slice(0, 3)
-              .map((f) => ({
-                type: "image_url",
-                image_url: { url: f.dataUrl },
-              })),
-          ]
-        : userPrompt;
+      const userContent =
+        images.length > 0
+          ? [
+              { type: "text", text: userPrompt },
+              ...images.slice(0, 3).map((f) => ({ type: "image_url", image_url: { url: f.dataUrl } })),
+            ]
+          : userPrompt;
 
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${cfg.groqApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const content = await groqChat(
+        {
           model,
           temperature: 0.1,
           response_format: { type: "json_object" },
@@ -303,24 +291,11 @@ Ekstrak seluruh fakta secara jujur ke format JSON.`;
             { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
             { role: "user", content: userContent },
           ],
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
-
-      if (res.ok) {
-        const json = (await res.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const content = json.choices?.[0]?.message?.content ?? "";
-        const validated = ExtractedSchema.parse(extractJsonObject(content));
-        return {
-          data: {
-            ...validated,
-            transactionDate: validated.transactionDate || date,
-            chronology: validated.chronology || userStory.trim(),
-          },
-          provider: `Groq Fallback (${model})`,
-        };
+        },
+        20000
+      );
+      if (content !== null) {
+        return finish(ExtractedSchema.parse(extractJsonObject(content)), `Groq Fallback (${model})`);
       }
     } catch (err) {
       console.warn("Groq extraction failed, falling back to local heuristic:", err);
@@ -523,33 +498,24 @@ ${factualFallback}`;
 
   if (cfg.groqApiKey) {
     try {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${cfg.groqApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: cfg.groqModel,
-          temperature: 0.2,
-          messages: [
-            {
-              role: "system",
-              content:
-                "Kamu penulis surat resmi berbahasa Indonesia. Dilarang mengubah angka, nomor rekening, atau URL.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const text = json.choices?.[0]?.message?.content?.trim();
-        if (text && text.length > 120) return text;
-      }
+      const text = (
+        await groqChat(
+          {
+            model: cfg.groqModel,
+            temperature: 0.2,
+            messages: [
+              {
+                role: "system",
+                content:
+                  "Kamu penulis surat resmi berbahasa Indonesia. Dilarang mengubah angka, nomor rekening, atau URL.",
+              },
+              { role: "user", content: prompt },
+            ],
+          },
+          12000
+        )
+      )?.trim();
+      if (text && text.length > 120) return text;
     } catch {
       // fall through
     }

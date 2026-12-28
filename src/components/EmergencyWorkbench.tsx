@@ -93,7 +93,36 @@ const ANALYZING_STEPS: TaskPlanItem[] = [
   },
 ];
 
+const STEPS = [
+  { num: 1, label: "Lapor & bukti" },
+  { num: 2, label: "Analisis" },
+  { num: 3, label: "Verifikasi & izin" },
+  { num: 4, label: "Tiket & pemulihan" },
+];
+
+const inputClass =
+  "w-full h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none transition-colors";
+
 type ReviewTab = "data" | "letter" | "plan";
+
+function Field({
+  label,
+  className = "space-y-1",
+  children,
+}: {
+  label: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label className="block text-xs font-medium text-ink-secondary">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -111,7 +140,6 @@ export function EmergencyWorkbench({
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Phase 1 intake form state
   const [userStory, setUserStory] = useState("");
   const [victimName, setVictimName] = useState("");
   const [victimContact, setVictimContact] = useState("");
@@ -121,12 +149,10 @@ export function EmergencyWorkbench({
   const [dragActive, setDragActive] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState<string | null>(null);
 
-  // Active case state
   const [activeCase, setActiveCase] = useState<ScamCaseRecord | null>(null);
   const [dispatchLogs, setDispatchLogs] = useState<DispatchLogRecord[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
 
-  // Review / edit state
   const [editData, setEditData] = useState<ExtractedScamData | null>(null);
   const [editVictimName, setEditVictimName] = useState("");
   const [editVictimContact, setEditVictimContact] = useState("");
@@ -140,7 +166,6 @@ export function EmergencyWorkbench({
     telegram: true,
   });
 
-  // UI & interactive states
   const [analyzing, setAnalyzing] = useState(false);
   const [revising, setRevising] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -153,6 +178,9 @@ export function EmergencyWorkbench({
   const [confirmChecked, setConfirmChecked] = useState(false);
   const [reviewTab, setReviewTab] = useState<ReviewTab>("data");
   const [auditFilter, setAuditFilter] = useState<ActorType | "all">("all");
+
+  const patchData = (patch: Partial<ExtractedScamData>) =>
+    editData && setEditData({ ...editData, ...patch });
 
   useEffect(() => {
     if (!initialCaseId) return;
@@ -416,10 +444,9 @@ export function EmergencyWorkbench({
         ? 4
         : 3;
 
-  const pdfUrl = activeCase
-    ? `/api/cases/${activeCase.id}/pdf?v=${pdfVersion}`
-    : "";
-
+  const clarifying = activeCase?.status === "NEEDS_CLARIFICATION";
+  const pdfUrl = activeCase ? `/api/cases/${activeCase.id}/pdf?v=${pdfVersion}` : "";
+  const pdfName = `Laporan-GoldenHour-${activeCase?.ticket_number}.pdf`;
   const selectedChannelCount = Object.values(channels).filter(Boolean).length;
 
   const checklistTotal = activeCase?.recovery_checklist.length ?? 0;
@@ -433,19 +460,8 @@ export function EmergencyWorkbench({
       ? auditEvents
       : auditEvents.filter((ev) => ev.actor === auditFilter);
 
-  const STEPS = [
-    { num: 1, label: "Lapor & bukti" },
-    { num: 2, label: "Analisis" },
-    { num: 3, label: "Verifikasi & izin" },
-    { num: 4, label: "Tiket & pemulihan" },
-  ];
-
-  const inputClass =
-    "w-full h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none transition-colors";
-
   return (
     <div className="space-y-6 animate-enter">
-      {/* Header (Intake only) */}
       {!activeCase && !analyzing && (
         <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-2">
           <div className="max-w-2xl space-y-2">
@@ -458,23 +474,23 @@ export function EmergencyWorkbench({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs text-ink-muted font-mono">
-            <span className="inline-flex items-center gap-1.5 rounded bg-surface border border-line px-2.5 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1d4ed8]" />
-              AI membaca bukti
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded bg-surface border border-line px-2.5 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-ink-muted" />
-              Sistem menghitung &amp; PDF
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded bg-surface border border-line px-2.5 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-positive" />
-              Pelapor menyetujui
-            </span>
+            {[
+              ["bg-[#1d4ed8]", "AI membaca bukti"],
+              ["bg-ink-muted", "Sistem menghitung & PDF"],
+              ["bg-positive", "Pelapor menyetujui"],
+            ].map(([dot, label]) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1.5 rounded bg-surface border border-line px-2.5 py-1"
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                {label}
+              </span>
+            ))}
           </div>
         </header>
       )}
 
-      {/* 4-Step Progress Rail */}
       <nav
         aria-label="Tahapan laporan"
         className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-line bg-surface p-2"
@@ -502,11 +518,7 @@ export function EmergencyWorkbench({
                       : "bg-raised border border-line text-ink-muted"
                 }`}
               >
-                {done ? (
-                  <Check className="h-3 w-3" strokeWidth={2} />
-                ) : (
-                  step.num
-                )}
+                {done ? <Check className="h-3 w-3" strokeWidth={2} /> : step.num}
               </span>
               <span className="truncate">{step.label}</span>
             </div>
@@ -514,7 +526,6 @@ export function EmergencyWorkbench({
         })}
       </nav>
 
-      {/* Inline Feedback */}
       {error && (
         <div
           role="alert"
@@ -537,7 +548,7 @@ export function EmergencyWorkbench({
         </div>
       )}
 
-      {/* PHASE 1: INTAKE FORM */}
+      {/* PHASE 1: INTAKE */}
       {!activeCase && !analyzing && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
@@ -575,7 +586,6 @@ export function EmergencyWorkbench({
               />
             </div>
 
-            {/* Drag & Drop Evidence Upload */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-ink">
@@ -657,12 +667,8 @@ export function EmergencyWorkbench({
               )}
             </div>
 
-            {/* Reporter & Family Contact */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-line">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-ink-secondary">
-                  Nama pelapor
-                </label>
+              <Field label="Nama pelapor" className="space-y-1.5">
                 <input
                   type="text"
                   value={victimName}
@@ -670,11 +676,8 @@ export function EmergencyWorkbench({
                   placeholder="Rina Kartika"
                   className={inputClass}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-ink-secondary">
-                  Nomor HP atau email pelapor
-                </label>
+              </Field>
+              <Field label="Nomor HP atau email pelapor" className="space-y-1.5">
                 <input
                   type="text"
                   value={victimContact}
@@ -682,11 +685,8 @@ export function EmergencyWorkbench({
                   placeholder="081355443322"
                   className={inputClass}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-ink-secondary">
-                  Nama kontak keluarga
-                </label>
+              </Field>
+              <Field label="Nama kontak keluarga" className="space-y-1.5">
                 <input
                   type="text"
                   value={familyContactName}
@@ -694,11 +694,11 @@ export function EmergencyWorkbench({
                   placeholder="Kak Andi"
                   className={inputClass}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-ink-secondary">
-                  Telegram Chat ID keluarga (opsional)
-                </label>
+              </Field>
+              <Field
+                label="Telegram Chat ID keluarga (opsional)"
+                className="space-y-1.5"
+              >
                 <input
                   type="text"
                   value={familyTelegramChatId}
@@ -706,7 +706,7 @@ export function EmergencyWorkbench({
                   placeholder="Gunakan default dari .env"
                   className={`${inputClass} font-mono`}
                 />
-              </div>
+              </Field>
             </div>
 
             <button
@@ -719,7 +719,6 @@ export function EmergencyWorkbench({
             </button>
           </form>
 
-          {/* Right Sidebar: Interactive Demo Scenarios */}
           <aside className="lg:col-span-4 space-y-4">
             <div className="bg-surface border border-line rounded-2xl p-5 space-y-4 shadow-subtle">
               <div>
@@ -810,23 +809,20 @@ export function EmergencyWorkbench({
         (activeCase.status === "NEEDS_CLARIFICATION" ||
           activeCase.status === "AWAITING_APPROVAL") && (
           <div className="space-y-6 animate-enter">
-            {/* Gate Header Banner */}
             <div
               className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface ${
-                activeCase.status === "NEEDS_CLARIFICATION"
-                  ? "border-caution-border"
-                  : "border-line-strong"
+                clarifying ? "border-caution-border" : "border-line-strong"
               }`}
             >
               <div className="flex items-start gap-3.5">
                 <div
                   className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                    activeCase.status === "NEEDS_CLARIFICATION"
+                    clarifying
                       ? "bg-caution-soft border-caution-border text-caution"
                       : "bg-raised border-line text-ink"
                   }`}
                 >
-                  {activeCase.status === "NEEDS_CLARIFICATION" ? (
+                  {clarifying ? (
                     <HelpCircle className="h-5 w-5" strokeWidth={1.5} />
                   ) : (
                     <Hand className="h-5 w-5" strokeWidth={1.5} />
@@ -859,12 +855,12 @@ export function EmergencyWorkbench({
                     </span>
                   </div>
                   <h2 className="text-lg font-medium text-ink">
-                    {activeCase.status === "NEEDS_CLARIFICATION"
+                    {clarifying
                       ? "Bukti belum lengkap — lengkapi sebelum laporan disusun"
                       : "Verifikasi data sebelum laporan dikirim"}
                   </h2>
                   <p className="text-sm text-ink-secondary">
-                    {activeCase.status === "NEEDS_CLARIFICATION"
+                    {clarifying
                       ? "Jawab pertanyaan di bawah agar nomor rekening dan nominal akurat tanpa tebakan"
                       : "Koreksi bila ada data keliru, lalu pilih kanal tujuan dan tekan Setuju & kirim"}
                   </p>
@@ -881,89 +877,85 @@ export function EmergencyWorkbench({
               </button>
             </div>
 
-            {/* Clarification Card */}
-            {activeCase.status === "NEEDS_CLARIFICATION" &&
-              activeCase.clarification_questions.length > 0 && (
-                <section className="rounded-2xl border border-caution-border bg-surface p-6 shadow-subtle space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-medium text-ink flex items-center gap-2 text-sm">
-                        <MessageSquareWarning
-                          className="h-4 w-4 text-caution"
-                          strokeWidth={1.5}
-                        />
-                        Klarifikasi dari AI Agent
-                      </h3>
-                      <p className="text-xs text-ink-secondary mt-1 tabular-nums">
-                        Kejelasan bukti:{" "}
-                        <span className="font-mono font-medium text-caution">
-                          {Math.round(
-                            activeCase.extracted_data.clarityScore * 100
-                          )}
-                          %
-                        </span>{" "}
-                        — {activeCase.extracted_data.aiNotes}
-                      </p>
+            {clarifying && activeCase.clarification_questions.length > 0 && (
+              <section className="rounded-2xl border border-caution-border bg-surface p-6 shadow-subtle space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-medium text-ink flex items-center gap-2 text-sm">
+                      <MessageSquareWarning
+                        className="h-4 w-4 text-caution"
+                        strokeWidth={1.5}
+                      />
+                      Klarifikasi dari AI Agent
+                    </h3>
+                    <p className="text-xs text-ink-secondary mt-1 tabular-nums">
+                      Kejelasan bukti:{" "}
+                      <span className="font-mono font-medium text-caution">
+                        {Math.round(
+                          activeCase.extracted_data.clarityScore * 100
+                        )}
+                        %
+                      </span>{" "}
+                      — {activeCase.extracted_data.aiNotes}
+                    </p>
+                  </div>
+                  <RoleBadge actor="ai_agent" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {activeCase.clarification_questions.map((q) => (
+                    <div
+                      key={q.field}
+                      className="rounded-xl border border-line bg-canvas p-4 space-y-1.5"
+                    >
+                      <label className="block text-sm font-medium text-ink">
+                        {q.question}
+                      </label>
+                      <p className="text-xs text-ink-muted">{q.reason}</p>
+                      <input
+                        type="text"
+                        value={clarifyAnswers[q.field] ?? ""}
+                        onChange={(e) =>
+                          setClarifyAnswers((prev) => ({
+                            ...prev,
+                            [q.field]: e.target.value,
+                          }))
+                        }
+                        placeholder={q.placeholder}
+                        className={`${inputClass} mt-1`}
+                      />
                     </div>
-                    <RoleBadge actor="ai_agent" />
-                  </div>
+                  ))}
+                </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {activeCase.clarification_questions.map((q) => (
-                      <div
-                        key={q.field}
-                        className="rounded-xl border border-line bg-canvas p-4 space-y-1.5"
-                      >
-                        <label className="block text-sm font-medium text-ink">
-                          {q.question}
-                        </label>
-                        <p className="text-xs text-ink-muted">{q.reason}</p>
-                        <input
-                          type="text"
-                          value={clarifyAnswers[q.field] ?? ""}
-                          onChange={(e) =>
-                            setClarifyAnswers((prev) => ({
-                              ...prev,
-                              [q.field]: e.target.value,
-                            }))
-                          }
-                          placeholder={q.placeholder}
-                          className={`${inputClass} mt-1`}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCancelCase}
+                    disabled={cancelling}
+                    className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg border border-line-strong px-4 text-xs font-medium text-ink hover:bg-raised"
+                  >
+                    <XCircle className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                    Batalkan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRevise(true)}
+                    disabled={revising}
+                    className="btn-press inline-flex items-center gap-2 h-9 rounded-lg bg-ink hover:bg-ink/90 text-surface px-4 text-xs font-medium"
+                  >
+                    {revising ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    )}
+                    Simpan jawaban &amp; buat surat PDF
+                  </button>
+                </div>
+              </section>
+            )}
 
-                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleCancelCase}
-                      disabled={cancelling}
-                      className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg border border-line-strong px-4 text-xs font-medium text-ink hover:bg-raised"
-                    >
-                      <XCircle className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
-                      Batalkan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRevise(true)}
-                      disabled={revising}
-                      className="btn-press inline-flex items-center gap-2 h-9 rounded-lg bg-ink hover:bg-ink/90 text-surface px-4 text-xs font-medium"
-                    >
-                      {revising ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                      ) : (
-                        <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      )}
-                      Simpan jawaban &amp; buat surat PDF
-                    </button>
-                  </div>
-                </section>
-              )}
-
-            {/* Main 2-Column Verification Workspace */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* LEFT: Tabbed Editor / Draft / Task Plan */}
               <div className="lg:col-span-7 space-y-4">
                 <div
                   role="tablist"
@@ -1010,206 +1002,129 @@ export function EmergencyWorkbench({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("bankName")}
-                        </label>
+                      <Field label={fieldLabelID("bankName")}>
                         <input
                           type="text"
                           value={editData.bankName}
-                          onChange={(e) =>
-                            setEditData({ ...editData, bankName: e.target.value })
-                          }
+                          onChange={(e) => patchData({ bankName: e.target.value })}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("accountNumber")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("accountNumber")}>
                         <input
                           type="text"
                           value={editData.accountNumber}
                           onChange={(e) =>
-                            setEditData({
-                              ...editData,
+                            patchData({
                               accountNumber: e.target.value.replace(/[^\d]/g, ""),
                             })
                           }
                           className={`${inputClass} font-mono tabular-nums`}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("accountHolder")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("accountHolder")}>
                         <input
                           type="text"
                           value={editData.accountHolder}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              accountHolder: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ accountHolder: e.target.value })}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("amount")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("amount")}>
                         <input
                           type="number"
                           value={editData.amount ?? ""}
                           onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              amount: e.target.value
-                                ? Number(e.target.value)
-                                : null,
+                            patchData({
+                              amount: e.target.value ? Number(e.target.value) : null,
                             })
                           }
                           className={`${inputClass} font-mono tabular-nums`}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("transactionDate")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("transactionDate")}>
                         <input
                           type="date"
                           value={editData.transactionDate}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              transactionDate: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ transactionDate: e.target.value })}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("transactionTime")} (WIB)
-                        </label>
+                      </Field>
+                      <Field label={<>{fieldLabelID("transactionTime")} (WIB)</>}>
                         <input
                           type="time"
                           value={editData.transactionTime}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              transactionTime: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ transactionTime: e.target.value })}
                           className={`${inputClass} tabular-nums`}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("scammerPhone")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("scammerPhone")}>
                         <input
                           type="text"
                           value={editData.scammerPhone}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              scammerPhone: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ scammerPhone: e.target.value })}
                           className={`${inputClass} font-mono`}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("referenceNumber")}
-                        </label>
+                      </Field>
+                      <Field label={fieldLabelID("referenceNumber")}>
                         <input
                           type="text"
                           value={editData.referenceNumber}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              referenceNumber: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ referenceNumber: e.target.value })}
                           className={`${inputClass} font-mono`}
                         />
-                      </div>
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("phishingUrl")}
-                        </label>
+                      </Field>
+                      <Field
+                        label={fieldLabelID("phishingUrl")}
+                        className="sm:col-span-2 space-y-1"
+                      >
                         <input
                           type="text"
                           value={editData.phishingUrl}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              phishingUrl: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ phishingUrl: e.target.value })}
                           placeholder="Kosongkan jika tidak ada tautan palsu"
                           className={`${inputClass} font-mono`}
                         />
-                      </div>
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          {fieldLabelID("chronology")}
-                        </label>
+                      </Field>
+                      <Field
+                        label={fieldLabelID("chronology")}
+                        className="sm:col-span-2 space-y-1"
+                      >
                         <textarea
                           rows={3}
                           value={editData.chronology}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              chronology: e.target.value,
-                            })
-                          }
+                          onChange={(e) => patchData({ chronology: e.target.value })}
                           className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-ink focus:outline-none transition-colors"
                         />
-                      </div>
+                      </Field>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-line">
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          Nama pelapor
-                        </label>
+                      <Field label="Nama pelapor">
                         <input
                           type="text"
                           value={editVictimName}
                           onChange={(e) => setEditVictimName(e.target.value)}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          Kontak pelapor
-                        </label>
+                      </Field>
+                      <Field label="Kontak pelapor">
                         <input
                           type="text"
                           value={editVictimContact}
                           onChange={(e) => setEditVictimContact(e.target.value)}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          Nama kontak keluarga
-                        </label>
+                      </Field>
+                      <Field label="Nama kontak keluarga">
                         <input
                           type="text"
                           value={editFamilyName}
                           onChange={(e) => setEditFamilyName(e.target.value)}
                           className={inputClass}
                         />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-medium text-ink-secondary">
-                          Telegram Chat ID keluarga
-                        </label>
+                      </Field>
+                      <Field label="Telegram Chat ID keluarga">
                         <input
                           type="text"
                           value={editFamilyChatId}
@@ -1217,7 +1132,7 @@ export function EmergencyWorkbench({
                           placeholder="Opsional (default .env)"
                           className={`${inputClass} font-mono`}
                         />
-                      </div>
+                      </Field>
                     </div>
 
                     <div className="flex justify-end pt-1">
@@ -1264,9 +1179,7 @@ export function EmergencyWorkbench({
                 )}
               </div>
 
-              {/* RIGHT: Sticky Risk Moment & Approval Gate */}
               <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
-                {/* Moment 1: Risk Score Gauge Card */}
                 {(() => {
                   const tone = riskTone(activeCase.risk_assessment.level);
                   return (
@@ -1332,7 +1245,6 @@ export function EmergencyWorkbench({
                   );
                 })()}
 
-                {/* Registry Match Check */}
                 <section
                   className={`rounded-2xl border p-4 shadow-subtle space-y-2.5 ${
                     activeCase.registry_matches.length > 0
@@ -1392,7 +1304,6 @@ export function EmergencyWorkbench({
                   )}
                 </section>
 
-                {/* PDF Preview & Download */}
                 <section className="rounded-2xl border border-line bg-surface p-4 shadow-subtle space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -1417,7 +1328,7 @@ export function EmergencyWorkbench({
                     </button>
                     <a
                       href={pdfUrl}
-                      download={`Laporan-GoldenHour-${activeCase.ticket_number}.pdf`}
+                      download={pdfName}
                       className="btn-press inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-ink hover:bg-ink/90 text-xs font-medium text-surface"
                     >
                       <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -1426,7 +1337,6 @@ export function EmergencyWorkbench({
                   </div>
                 </section>
 
-                {/* Moment 2: Approval Decision Gate */}
                 <section className="rounded-2xl border border-line-strong bg-surface p-5 shadow-float space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-medium text-ink text-sm">
@@ -1524,7 +1434,7 @@ export function EmergencyWorkbench({
                       disabled={
                         approving ||
                         selectedChannelCount === 0 ||
-                        activeCase.status === "NEEDS_CLARIFICATION"
+                        clarifying
                       }
                       className="btn-press w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-positive hover:bg-[#166534] disabled:bg-line-strong disabled:text-ink-muted text-surface font-medium text-sm"
                     >
@@ -1556,7 +1466,7 @@ export function EmergencyWorkbench({
           </div>
         )}
 
-      {/* PHASE 4A: DISPATCHED SUCCESS */}
+      {/* PHASE 4A: DISPATCHED */}
       {activeCase && activeCase.status === "DISPATCHED" && (
         <div className="space-y-6 animate-enter">
           <section className="rounded-2xl border border-positive-border bg-surface p-6 sm:p-8 shadow-subtle">
@@ -1602,7 +1512,7 @@ export function EmergencyWorkbench({
                 <div className="flex gap-2">
                   <a
                     href={pdfUrl}
-                    download={`Laporan-GoldenHour-${activeCase.ticket_number}.pdf`}
+                    download={pdfName}
                     className="btn-press inline-flex items-center gap-1.5 h-8 rounded-lg bg-ink hover:bg-ink/90 text-surface font-medium px-3 text-xs"
                   >
                     <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -1622,7 +1532,6 @@ export function EmergencyWorkbench({
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Delivery Receipts */}
             <section className="lg:col-span-6 bg-surface border border-line rounded-2xl p-6 shadow-subtle space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-medium text-ink text-sm tabular-nums">
@@ -1675,7 +1584,6 @@ export function EmergencyWorkbench({
               </div>
             </section>
 
-            {/* Interactive Recovery Checklist */}
             <section className="lg:col-span-6 bg-surface border border-line rounded-2xl p-6 shadow-subtle space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -1736,7 +1644,6 @@ export function EmergencyWorkbench({
             </section>
           </div>
 
-          {/* Filterable Audit Trail */}
           <section className="bg-surface border border-line rounded-2xl p-6 shadow-subtle space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="font-medium text-ink text-sm">

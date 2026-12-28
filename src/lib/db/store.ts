@@ -58,15 +58,14 @@ async function readLocalDb(): Promise<LocalDatabaseShape> {
       audit_events: Array.isArray(parsed.audit_events) ? parsed.audit_events : [],
     };
   } catch {
-    const initial: LocalDatabaseShape = {
-      scam_registry: [...SEED_SCAM_REGISTRY],
-      cases: [],
-      dispatch_logs: [],
-      audit_events: [],
-    };
+    const initial = emptyLocalDb();
     await writeLocalDb(initial);
     return initial;
   }
+}
+
+function emptyLocalDb(): LocalDatabaseShape {
+  return { scam_registry: [...SEED_SCAM_REGISTRY], cases: [], dispatch_logs: [], audit_events: [] };
 }
 
 async function writeLocalDb(db: LocalDatabaseShape): Promise<void> {
@@ -81,6 +80,15 @@ function withFileLock<T>(fn: () => Promise<T>): Promise<T> {
     () => undefined
   );
   return run;
+}
+
+function mutateLocal<T>(fn: (db: LocalDatabaseShape) => T): Promise<T> {
+  return withFileLock(async () => {
+    const db = await readLocalDb();
+    const result = fn(db);
+    await writeLocalDb(db);
+    return result;
+  });
 }
 
 export async function listRegistryRecords(query?: string): Promise<ScamRegistryRecord[]> {
@@ -188,8 +196,7 @@ export async function addRegistryRecord(input: {
     return created as ScamRegistryRecord;
   }
 
-  return withFileLock(async () => {
-    const db = await readLocalDb();
+  return mutateLocal((db) => {
     const existing = db.scam_registry.find(
       (r) =>
         r.entity_type === input.entity_type && r.normalized_identifier === normalized
@@ -199,7 +206,6 @@ export async function addRegistryRecord(input: {
       existing.total_reported_loss += loss;
       existing.last_reported_at = now;
       if (input.notes) existing.notes = input.notes;
-      await writeLocalDb(db);
       return existing;
     }
     const created: ScamRegistryRecord = {
@@ -217,7 +223,6 @@ export async function addRegistryRecord(input: {
       last_reported_at: now,
     };
     db.scam_registry.unshift(created);
-    await writeLocalDb(db);
     return created;
   });
 }
@@ -238,16 +243,9 @@ export async function createCase(
     return created as ScamCaseRecord;
   }
 
-  return withFileLock(async () => {
-    const db = await readLocalDb();
-    const record: ScamCaseRecord = {
-      ...data,
-      id: crypto.randomUUID(),
-      created_at: now,
-      updated_at: now,
-    };
+  return mutateLocal((db) => {
+    const record: ScamCaseRecord = { ...data, id: crypto.randomUUID(), created_at: now, updated_at: now };
     db.cases.unshift(record);
-    await writeLocalDb(db);
     return record;
   });
 }
@@ -360,15 +358,9 @@ export async function addAuditEvent(input: {
     return data as AuditEventRecord;
   }
 
-  return withFileLock(async () => {
-    const db = await readLocalDb();
-    const record: AuditEventRecord = {
-      id: crypto.randomUUID(),
-      ...input,
-      created_at: now,
-    };
+  return mutateLocal((db) => {
+    const record: AuditEventRecord = { id: crypto.randomUUID(), ...input, created_at: now };
     db.audit_events.push(record);
-    await writeLocalDb(db);
     return record;
   });
 }
@@ -389,15 +381,9 @@ export async function addDispatchLog(
     return data as DispatchLogRecord;
   }
 
-  return withFileLock(async () => {
-    const db = await readLocalDb();
-    const record: DispatchLogRecord = {
-      id: crypto.randomUUID(),
-      ...input,
-      sent_at: now,
-    };
+  return mutateLocal((db) => {
+    const record: DispatchLogRecord = { id: crypto.randomUUID(), ...input, sent_at: now };
     db.dispatch_logs.unshift(record);
-    await writeLocalDb(db);
     return record;
   });
 }

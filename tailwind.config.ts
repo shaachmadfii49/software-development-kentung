@@ -1,11 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/components/**/*.{ts,tsx}", "./src/app/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
@@ -45,9 +41,6 @@ const config: Config = {
       boxShadow: {
         subtle: "0 1px 2px rgba(20, 20, 19, 0.05)",
         float: "0 8px 24px rgba(20, 20, 19, 0.08)",
-      },
-      transitionTimingFunction: {
-        ease: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },
