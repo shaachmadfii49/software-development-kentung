@@ -3,8 +3,7 @@ import { addDispatchLog, listDispatchLogs } from "@/lib/db/store";
 import { generateReferenceCode } from "@/lib/format";
 
 export async function GET() {
-  const logs = await listDispatchLogs("bank");
-  return NextResponse.json({ channel: "bank", logs });
+  return NextResponse.json({ channel: "bank", logs: await listDispatchLogs("bank") });
 }
 
 export async function POST(req: Request) {

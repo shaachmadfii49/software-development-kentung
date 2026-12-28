@@ -8,11 +8,7 @@ export const metadata: Metadata = {
     "Asisten tanggap darurat yang membaca bukti penipuan, memeriksa rekening terduga, menyusun surat laporan PDF, menunggu persetujuan pelapor, lalu mengirim laporan ke bank, IASC/OJK, Komdigi, dan keluarga.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
       <head>

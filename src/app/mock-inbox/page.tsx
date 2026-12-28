@@ -50,9 +50,7 @@ export default function MockInboxPage() {
     }
   }, []);
 
-  useEffect(() => {
-    loadLogs(tab);
-  }, [tab, loadLogs]);
+  useEffect(() => void loadLogs(tab), [tab, loadLogs]);
 
   function copyRef(id: string, value: string) {
     navigator.clipboard.writeText(value);

@@ -60,20 +60,17 @@ export function normalizeDomain(raw: string): string {
   }
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export function generateTicketNumber(): string {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `GH-${y}${m}${d}-${rand}`;
+  return `GH-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${rand}`;
 }
 
 export function generateReferenceCode(prefix: string): string {
   const now = new Date();
-  const stamp = `${String(now.getHours()).padStart(2, "0")}${String(
-    now.getMinutes()
-  ).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+  const stamp = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `${prefix}-${stamp}-${rand}`;
 }

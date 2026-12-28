@@ -90,7 +90,6 @@ export default function RiwayatPage() {
         </Link>
       </div>
 
-      {/* Filter & Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {STATUS_FILTERS.map(({ key, label }) => {

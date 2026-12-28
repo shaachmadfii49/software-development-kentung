@@ -3,8 +3,7 @@ import { addDispatchLog, listDispatchLogs } from "@/lib/db/store";
 import { generateReferenceCode } from "@/lib/format";
 
 export async function GET() {
-  const logs = await listDispatchLogs("komdigi");
-  return NextResponse.json({ channel: "komdigi", logs });
+  return NextResponse.json({ channel: "komdigi", logs: await listDispatchLogs("komdigi") });
 }
 
 export async function POST(req: Request) {

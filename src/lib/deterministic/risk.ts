@@ -18,16 +18,21 @@ export function calculateRiskAssessment(
 ): RiskAssessment {
   const factors: RiskFactor[] = [];
   let score = 0;
+  const addFactor = (factor: RiskFactor) => {
+    score += factor.points;
+    factors.push(factor);
+  };
 
-  // 1. Waktu sejak transfer (Golden Hour = 60 menit pertama)
+  // Waktu sejak transfer (Golden Hour = 60 menit pertama)
   let minutesSinceTransfer: number | null = null;
   let goldenHourRemainingMinutes: number | null = null;
   let isWithinGoldenHour = false;
 
   if (data.transactionDate) {
-    const timePart = data.transactionTime && /^\d{2}:\d{2}$/.test(data.transactionTime)
-      ? data.transactionTime
-      : "12:00";
+    const timePart =
+      data.transactionTime && /^\d{2}:\d{2}$/.test(data.transactionTime)
+        ? data.transactionTime
+        : "12:00";
     const txDate = new Date(`${data.transactionDate}T${timePart}:00+07:00`);
     if (!Number.isNaN(txDate.getTime())) {
       const diffMs = Date.now() - txDate.getTime();
@@ -37,75 +42,65 @@ export function calculateRiskAssessment(
     }
   }
 
-  if (minutesSinceTransfer !== null) {
-    if (minutesSinceTransfer <= 60) {
-      score += 30;
-      factors.push({
-        code: "GOLDEN_HOUR_ACTIVE",
-        label: "Masih dalam Golden Hour (<= 60 menit)",
-        points: 30,
-        reason: `Transaksi terjadi sekitar ${minutesSinceTransfer} menit lalu. Peluang pemblokiran dana masih paling tinggi jika dilaporkan sekarang.`,
-        severity: "critical",
-      });
-    } else if (minutesSinceTransfer <= 360) {
-      score += 20;
-      factors.push({
-        code: "RECENT_TRANSFER",
-        label: "Transaksi sangat baru (1-6 jam lalu)",
-        points: 20,
-        reason: `Transaksi terjadi sekitar ${Math.round(minutesSinceTransfer / 60)} jam lalu. Segera laporkan sebelum dana berpindah berlapis.`,
-        severity: "high",
-      });
-    } else if (minutesSinceTransfer <= 1440) {
-      score += 12;
-      factors.push({
-        code: "SAME_DAY",
-        label: "Terjadi dalam 24 jam terakhir",
-        points: 12,
-        reason: "Masih dalam periode pelaporan cepat hari yang sama.",
-        severity: "medium",
-      });
-    } else {
-      score += 6;
-      factors.push({
-        code: "OLDER_INCIDENT",
-        label: "Kejadian lebih dari 24 jam",
-        points: 6,
-        reason: "Peluang blokir otomatis menurun, namun pelaporan tetap penting untuk penyelidikan dan pencegahan korban lain.",
-        severity: "low",
-      });
-    }
-  } else {
-    score += 10;
-    factors.push({
+  if (minutesSinceTransfer === null) {
+    addFactor({
       code: "UNKNOWN_TIME",
       label: "Waktu transfer belum pasti",
       points: 10,
       reason: "Asumsi darurat standar digunakan sampai jam transaksi dikonfirmasi.",
       severity: "medium",
     });
+  } else if (minutesSinceTransfer <= 60) {
+    addFactor({
+      code: "GOLDEN_HOUR_ACTIVE",
+      label: "Masih dalam Golden Hour (<= 60 menit)",
+      points: 30,
+      reason: `Transaksi terjadi sekitar ${minutesSinceTransfer} menit lalu. Peluang pemblokiran dana masih paling tinggi jika dilaporkan sekarang.`,
+      severity: "critical",
+    });
+  } else if (minutesSinceTransfer <= 360) {
+    addFactor({
+      code: "RECENT_TRANSFER",
+      label: "Transaksi sangat baru (1-6 jam lalu)",
+      points: 20,
+      reason: `Transaksi terjadi sekitar ${Math.round(minutesSinceTransfer / 60)} jam lalu. Segera laporkan sebelum dana berpindah berlapis.`,
+      severity: "high",
+    });
+  } else if (minutesSinceTransfer <= 1440) {
+    addFactor({
+      code: "SAME_DAY",
+      label: "Terjadi dalam 24 jam terakhir",
+      points: 12,
+      reason: "Masih dalam periode pelaporan cepat hari yang sama.",
+      severity: "medium",
+    });
+  } else {
+    addFactor({
+      code: "OLDER_INCIDENT",
+      label: "Kejadian lebih dari 24 jam",
+      points: 6,
+      reason: "Peluang blokir otomatis menurun, namun pelaporan tetap penting untuk penyelidikan dan pencegahan korban lain.",
+      severity: "low",
+    });
   }
 
-  // 2. Kecocokan dengan Buku Catatan Penipu
+  // Kecocokan dengan Buku Catatan Penipu
   if (matches.length > 0) {
     const totalReports = matches.reduce((sum, m) => sum + m.record.report_count, 0);
     const hasVerified = matches.some((m) => m.record.verified_level === "verified");
-    const pts = Math.min(35, 18 + (hasVerified ? 10 : 5) + Math.min(7, totalReports));
-    score += pts;
-    factors.push({
+    addFactor({
       code: "REGISTRY_HIT",
       label: "Cocok di Buku Catatan Penipu",
-      points: pts,
+      points: Math.min(35, 18 + (hasVerified ? 10 : 5) + Math.min(7, totalReports)),
       reason: `Ditemukan ${matches.length} kecocokan identitas dengan total ${totalReports} laporan terdahulu.`,
       severity: "critical",
     });
   }
 
-  // 3. Besaran nominal kerugian
+  // Besaran nominal kerugian
   const amount = data.amount ?? 0;
   if (amount >= 10_000_000) {
-    score += 25;
-    factors.push({
+    addFactor({
       code: "AMOUNT_VERY_HIGH",
       label: "Nominal kerugian sangat besar (>= Rp 10 juta)",
       points: 25,
@@ -113,8 +108,7 @@ export function calculateRiskAssessment(
       severity: "critical",
     });
   } else if (amount >= 2_000_000) {
-    score += 18;
-    factors.push({
+    addFactor({
       code: "AMOUNT_HIGH",
       label: "Nominal kerugian tinggi (Rp 2 - 10 juta)",
       points: 18,
@@ -122,8 +116,7 @@ export function calculateRiskAssessment(
       severity: "high",
     });
   } else if (amount >= 500_000) {
-    score += 10;
-    factors.push({
+    addFactor({
       code: "AMOUNT_MEDIUM",
       label: "Nominal kerugian menengah (Rp 500 rb - 2 jt)",
       points: 10,
@@ -131,8 +124,7 @@ export function calculateRiskAssessment(
       severity: "medium",
     });
   } else if (amount > 0) {
-    score += 5;
-    factors.push({
+    addFactor({
       code: "AMOUNT_LOW",
       label: "Nominal kerugian kecil (< Rp 500 rb)",
       points: 5,
@@ -141,10 +133,9 @@ export function calculateRiskAssessment(
     });
   }
 
-  // 4. Keberadaan Link Phishing / Situs Palsu
+  // Link Phishing / Situs Palsu
   if (data.phishingUrl && data.phishingUrl.trim().length > 4) {
-    score += 12;
-    factors.push({
+    addFactor({
       code: "PHISHING_URL",
       label: "Terdapat link / situs phishing aktif",
       points: 12,
@@ -153,9 +144,9 @@ export function calculateRiskAssessment(
     });
   }
 
-  // 5. Kualitas bukti (hanya catatan, tidak menurunkan urgensi drastis)
+  // Kualitas bukti (hanya catatan, tidak menurunkan urgensi drastis)
   if (data.clarityScore < 0.7) {
-    factors.push({
+    addFactor({
       code: "CLARITY_CHECK",
       label: "Bukti perlu konfirmasi manual",
       points: 0,
@@ -203,60 +194,59 @@ export function calculateRiskAssessment(
 export function buildDefaultRecoveryChecklist(
   data: ExtractedScamData
 ): RecoveryChecklistItem[] {
-  const items: RecoveryChecklistItem[] = [
-    {
-      id: "call_official_bank",
-      title: `Telepon call center RESMI ${data.bankName || "bank Anda"}`,
-      description:
-        "Sampaikan Nomor Tiket & Surat PDF yang baru diunduh. Jangan pernah mencari nomor CS di komentar media sosial atau iklan mesin pencari.",
-      priority: "DARURAT",
-      completed: false,
-    },
-    {
-      id: "change_passwords",
-      title: "Ganti password & aktifkan 2FA (autentikasi dua langkah)",
-      description:
-        "Ubah PIN/password mobile banking, email utama, WhatsApp, dan e-wallet yang mungkin terhubung atau pernah diketik di link pelaku.",
-      priority: "DARURAT",
-      completed: false,
-    },
-    {
-      id: "beware_recovery_scam",
-      title: 'Abaikan tawaran jasa "uang bisa balik asal bayar dulu"',
-      description:
-        "Penipuan lanjutan (recovery scam) sering menargetkan korban baru dengan mengaku pengacara/hacker/polisi siber dan meminta biaya di muka.",
-      priority: "DARURAT",
-      completed: false,
-    },
-    {
-      id: "block_and_archive",
-      title: "Blokir nomor pelaku, tapi JANGAN hapus chat asli",
-      description:
-        "Simpan tangkapan layar utuh, riwayat panggilan, bukti mutasi, dan PDF laporan ini untuk keperluan polisi / bank jika diminta bukti tambahan.",
-      priority: "TINGGI",
-      completed: false,
-    },
+  const item = (
+    id: string,
+    title: string,
+    description: string,
+    priority: RecoveryChecklistItem["priority"]
+  ): RecoveryChecklistItem => ({ id, title, description, priority, completed: false });
+
+  const items = [
+    item(
+      "call_official_bank",
+      `Telepon call center RESMI ${data.bankName || "bank Anda"}`,
+      "Sampaikan Nomor Tiket & Surat PDF yang baru diunduh. Jangan pernah mencari nomor CS di komentar media sosial atau iklan mesin pencari.",
+      "DARURAT"
+    ),
+    item(
+      "change_passwords",
+      "Ganti password & aktifkan 2FA (autentikasi dua langkah)",
+      "Ubah PIN/password mobile banking, email utama, WhatsApp, dan e-wallet yang mungkin terhubung atau pernah diketik di link pelaku.",
+      "DARURAT"
+    ),
+    item(
+      "beware_recovery_scam",
+      'Abaikan tawaran jasa "uang bisa balik asal bayar dulu"',
+      "Penipuan lanjutan (recovery scam) sering menargetkan korban baru dengan mengaku pengacara/hacker/polisi siber dan meminta biaya di muka.",
+      "DARURAT"
+    ),
+    item(
+      "block_and_archive",
+      "Blokir nomor pelaku, tapi JANGAN hapus chat asli",
+      "Simpan tangkapan layar utuh, riwayat panggilan, bukti mutasi, dan PDF laporan ini untuk keperluan polisi / bank jika diminta bukti tambahan.",
+      "TINGGI"
+    ),
   ];
 
   if (data.phishingUrl) {
-    items.push({
-      id: "device_security_scan",
-      title: "Cek aplikasi asing & cabut sesi login perangkat",
-      description:
+    items.push(
+      item(
+        "device_security_scan",
+        "Cek aplikasi asing & cabut sesi login perangkat",
         "Karena terdapat link mencurigakan, periksa menu Perangkat Tertaut di WhatsApp dan daftar aplikasi terinstal (hapus file .APK asing).",
-      priority: "DARURAT",
-      completed: false,
-    });
+        "DARURAT"
+      )
+    );
   }
 
-  items.push({
-    id: "follow_up_official",
-    title: "Catat & pantau tindak lanjut resmi IASC / OJK (Indonesia Anti-Scam Centre)",
-    description:
+  items.push(
+    item(
+      "follow_up_official",
+      "Catat & pantau tindak lanjut resmi IASC / OJK (Indonesia Anti-Scam Centre)",
       "Aplikasi ini mengirim ke endpoint simulasi untuk demo. Untuk kasus uang nyata di Indonesia, segera buat laporan asli di portal resmi IASC (iasc.ojk.go.id) dan cekrekening.id / aduankonten.id.",
-    priority: "PENTING",
-    completed: false,
-  });
+      "PENTING"
+    )
+  );
 
   return items;
 }

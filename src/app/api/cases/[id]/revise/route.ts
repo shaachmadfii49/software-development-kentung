@@ -98,15 +98,6 @@ export async function POST(
 
     const nextVictimName = input.victimName ?? existing.victim_name;
     const nextVictimContact = input.victimContact ?? existing.victim_contact;
-    const nextFamilyName = input.familyContactName ?? existing.family_contact_name;
-    const nextFamilyChatId =
-      input.familyTelegramChatId ?? existing.family_telegram_chat_id;
-
-    const nextChannels = input.selectedChannels ?? {
-      ...existing.selected_channels,
-      komdigi: Boolean(nextData.phishingUrl) || existing.selected_channels.komdigi,
-    };
-
     const reportNarrative = await draftReportNarrative({
       ticketNumber: existing.ticket_number,
       victimName: nextVictimName,
@@ -127,8 +118,8 @@ export async function POST(
       status: "AWAITING_APPROVAL",
       victim_name: nextVictimName,
       victim_contact: nextVictimContact,
-      family_contact_name: nextFamilyName,
-      family_telegram_chat_id: nextFamilyChatId,
+      family_contact_name: input.familyContactName ?? existing.family_contact_name,
+      family_telegram_chat_id: input.familyTelegramChatId ?? existing.family_telegram_chat_id,
       extracted_data: nextData,
       clarification_answers: mergedAnswers,
       clarification_questions: [],
@@ -136,7 +127,11 @@ export async function POST(
       risk_assessment: riskAssessment,
       report_narrative: reportNarrative,
       task_plan: taskPlan,
-      selected_channels: nextChannels,
+      selected_channels:
+        input.selectedChannels ?? {
+          ...existing.selected_channels,
+          komdigi: Boolean(nextData.phishingUrl) || existing.selected_channels.komdigi,
+        },
       recovery_checklist: buildDefaultRecoveryChecklist(nextData),
     });
 
