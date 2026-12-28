@@ -278,6 +278,25 @@ export async function updateCase(
   });
 }
 
+export async function deleteCase(id: string): Promise<boolean> {
+  const supabase = getSupabase();
+  if (supabase) {
+    // dispatch_logs & audit_events ikut terhapus lewat on delete cascade
+    const { data, error } = await supabase.from("cases").delete().eq("id", id).select("id");
+    if (error) throw new Error(`Gagal menghapus kasus: ${error.message}`);
+    return (data ?? []).length > 0;
+  }
+  return withFileLock(async () => {
+    const db = await readLocalDb();
+    if (!db.cases.some((c) => c.id === id)) return false;
+    db.cases = db.cases.filter((c) => c.id !== id);
+    db.dispatch_logs = db.dispatch_logs.filter((l) => l.case_id !== id);
+    db.audit_events = db.audit_events.filter((e) => e.case_id !== id);
+    await writeLocalDb(db);
+    return true;
+  });
+}
+
 export async function listCases(): Promise<ScamCaseRecord[]> {
   const supabase = getSupabase();
   if (supabase) {
