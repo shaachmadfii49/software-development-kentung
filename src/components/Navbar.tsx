@@ -18,10 +18,7 @@ export function Navbar() {
   const [health, setHealth] = useState<SystemHealthStatus | null>(null);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((d: SystemHealthStatus) => setHealth(d))
-      .catch(() => undefined);
+    fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => undefined);
   }, []);
 
   const isLiveAi = Boolean(health?.geminiConfigured || health?.groqConfigured);
@@ -71,13 +68,7 @@ export function Navbar() {
           }
         >
           <span
-            className={`h-2 w-2 rounded-full ${
-              health
-                ? isLiveAi
-                  ? "bg-positive"
-                  : "bg-caution"
-                : "bg-line-strong"
-            }`}
+            className={`h-2 w-2 rounded-full ${health ? (isLiveAi ? "bg-positive" : "bg-caution") : "bg-line-strong"}`}
           />
           <span>
             {health

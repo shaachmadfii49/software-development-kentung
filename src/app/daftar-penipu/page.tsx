@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Copy,
@@ -15,6 +15,13 @@ import {
 } from "lucide-react";
 import { formatDateTimeID, formatRupiah } from "@/lib/format";
 import type { ScamRegistryRecord } from "@/types/scam";
+
+const TYPE_META = {
+  bank_account: { label: "Rekening bank", icon: Landmark },
+  ewallet: { label: "E-wallet", icon: Wallet },
+  phone: { label: "Nomor HP/WA", icon: Phone },
+  url: { label: "Tautan phishing", icon: Globe },
+} satisfies Record<ScamRegistryRecord["entity_type"], { label: string; icon: typeof Landmark }>;
 
 const TYPE_FILTERS: Array<{
   key: ScamRegistryRecord["entity_type"] | "all";
@@ -67,10 +74,10 @@ export default function DaftarPenipuPage() {
     return () => clearTimeout(timer);
   }, [query, loadRecords]);
 
-  const filtered = useMemo(() => {
-    if (typeFilter === "all") return records;
-    return records.filter((r) => r.entity_type === typeFilter);
-  }, [records, typeFilter]);
+  const filtered =
+    typeFilter === "all"
+      ? records
+      : records.filter((r) => r.entity_type === typeFilter);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -106,19 +113,6 @@ export default function DaftarPenipuPage() {
       setMessage(err instanceof Error ? err.message : "Terjadi kesalahan.");
     } finally {
       setSaving(false);
-    }
-  }
-
-  function typeMeta(type: ScamRegistryRecord["entity_type"]) {
-    switch (type) {
-      case "bank_account":
-        return { label: "Rekening bank", icon: Landmark };
-      case "ewallet":
-        return { label: "E-wallet", icon: Wallet };
-      case "phone":
-        return { label: "Nomor HP/WA", icon: Phone };
-      case "url":
-        return { label: "Tautan phishing", icon: Globe };
     }
   }
 
@@ -281,7 +275,6 @@ export default function DaftarPenipuPage() {
         </form>
       )}
 
-      {/* Search + Type Filter */}
       <div className="space-y-3">
         <div className="relative">
           <Search
@@ -330,7 +323,7 @@ export default function DaftarPenipuPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((rec) => {
-            const meta = typeMeta(rec.entity_type);
+            const meta = TYPE_META[rec.entity_type];
             const Icon = meta.icon;
             return (
               <article

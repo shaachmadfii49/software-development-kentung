@@ -84,7 +84,6 @@ export async function generateIncidentReportPdf(
     }
   };
 
-  // Header Banner
   page.drawRectangle({
     x: 0,
     y: PAGE_H - 96,
@@ -115,7 +114,6 @@ export async function generateIncidentReportPdf(
     color: rgb(0.8, 0.85, 0.92),
   });
 
-  // Ticket Box on right side of header
   page.drawRectangle({
     x: PAGE_W - MARGIN - 156,
     y: PAGE_H - 80,
@@ -221,7 +219,6 @@ export async function generateIncidentReportPdf(
     y -= 12;
   };
 
-  // Risk & Golden Hour Summary Card
   const riskColor =
     record.risk_assessment.level === "KRITIS"
       ? red
@@ -288,7 +285,6 @@ export async function generateIncidentReportPdf(
   });
   y -= 70;
 
-  // Section 1: Identitas Pelapor
   drawSectionTitle("1. Identitas Pelapor");
   drawKeyValueRows([
     ["Nama Pelapor", record.victim_name || "Tidak dicantumkan"],
@@ -302,7 +298,6 @@ export async function generateIncidentReportPdf(
     ["Waktu Dibuat", formatDateTimeID(record.created_at)],
   ]);
 
-  // Section 2: Data Terduga Penipu & Transaksi
   drawSectionTitle("2. Data Terduga Penipu & Rincian Transaksi");
   const d = record.extracted_data;
   drawKeyValueRows([
@@ -320,7 +315,6 @@ export async function generateIncidentReportPdf(
     ["Platform & Modus", `${d.scamPlatform || "-"} / ${d.scamCategory || "-"}`],
   ]);
 
-  // Section 3: Registry Match Alert
   if (record.registry_matches.length > 0) {
     drawSectionTitle("3. Temuan Buku Catatan Penipu (Pencocokan Otomatis)");
     for (const m of record.registry_matches) {
@@ -362,7 +356,6 @@ export async function generateIncidentReportPdf(
     y -= 6;
   }
 
-  // Section 4: Kronologi Kejadian
   drawSectionTitle(
     record.registry_matches.length > 0
       ? "4. Kronologi Kejadian & Isi Surat Laporan"
@@ -387,7 +380,6 @@ export async function generateIncidentReportPdf(
   }
   y -= 12;
 
-  // Section 5: Lampiran Bukti & Tujuan Pengiriman
   const nextIdx = record.registry_matches.length > 0 ? 5 : 4;
   drawSectionTitle(`${nextIdx}. Lampiran Bukti & Penerima Laporan`);
   const evidenceText =
@@ -416,7 +408,6 @@ export async function generateIncidentReportPdf(
     ],
   ]);
 
-  // Delivery receipts if dispatched
   if (dispatchLogs.length > 0) {
     drawSectionTitle(`${nextIdx + 1}. Tanda Bukti Pengiriman`);
     drawKeyValueRows(
@@ -427,7 +418,6 @@ export async function generateIncidentReportPdf(
     );
   }
 
-  // Disclaimer Footer on every page
   const pages = pdfDoc.getPages();
   pages.forEach((p, idx) => {
     p.drawLine({

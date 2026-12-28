@@ -43,13 +43,7 @@ export async function POST(
     }
 
     const input = ApproveSchema.parse(await req.json());
-    const anySelected =
-      input.selectedChannels.bank ||
-      input.selectedChannels.iasc ||
-      input.selectedChannels.komdigi ||
-      input.selectedChannels.telegram;
-
-    if (!anySelected) {
+    if (!Object.values(input.selectedChannels).some(Boolean)) {
       return NextResponse.json(
         { error: "Pilih minimal 1 tujuan pengiriman laporan." },
         { status: 400 }
@@ -104,8 +98,7 @@ export async function POST(
       detail: `${dispatchLogs.filter((l) => l.status === "sent").length}/${dispatchLogs.length} pengiriman berhasil dengan tanda bukti tiket ${approvedCase.ticket_number}.`,
     });
 
-    const finalBundle = await getCaseBundle(id);
-    return NextResponse.json(finalBundle);
+    return NextResponse.json(await getCaseBundle(id));
   } catch (err) {
     if (err instanceof z.ZodError) {
       return NextResponse.json(

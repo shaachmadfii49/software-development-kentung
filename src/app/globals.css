@@ -20,10 +20,6 @@
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
 @keyframes enter-rise {
   from {
     opacity: 0;

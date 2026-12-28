@@ -1,11 +1,7 @@
 import { getServerConfig } from "@/lib/config";
 import { addDispatchLog } from "@/lib/db/store";
 import { formatDateTimeID, formatRupiah, generateReferenceCode } from "@/lib/format";
-import type {
-  ChannelSelection,
-  DispatchLogRecord,
-  ScamCaseRecord,
-} from "@/types/scam";
+import type { ChannelSelection, DispatchLogRecord, ScamCaseRecord } from "@/types/scam";
 
 /**
  * SISTEM BIASA (TUKANG POS DETERMINISTIK - TANPA AI):
@@ -23,16 +19,8 @@ async function postToMockAgency(
       name: `Unit Anti-Fraud ${record.extracted_data.bankName || "Bank Tujuan"}`,
       prefix: "BNK",
     },
-    iasc: {
-      path: "/api/mock/iasc",
-      name: "IASC / OJK (Indonesia Anti-Scam Centre)",
-      prefix: "IASC",
-    },
-    komdigi: {
-      path: "/api/mock/komdigi",
-      name: "Komdigi — Aduan Konten & Phishing",
-      prefix: "KMD",
-    },
+    iasc: { path: "/api/mock/iasc", name: "IASC / OJK (Indonesia Anti-Scam Centre)", prefix: "IASC" },
+    komdigi: { path: "/api/mock/komdigi", name: "Komdigi — Aduan Konten & Phishing", prefix: "KMD" },
   };
 
   const target = endpointMap[channel];
@@ -79,12 +67,23 @@ async function postToMockAgency(
   });
 }
 
-async function sendTelegramFamilyAlert(
-  record: ScamCaseRecord
-): Promise<DispatchLogRecord> {
+async function sendTelegramFamilyAlert(record: ScamCaseRecord): Promise<DispatchLogRecord> {
   const cfg = getServerConfig();
   const chatId = record.family_telegram_chat_id?.trim() || cfg.telegramChatId;
   const recipientName = record.family_contact_name?.trim() || "Kontak Keluarga / Teman Dekat";
+  const log = (
+    entry: Pick<
+      DispatchLogRecord,
+      "delivery_mode" | "status" | "reference_number" | "payload" | "response_summary"
+    >
+  ) =>
+    addDispatchLog({
+      case_id: record.id,
+      ticket_number: record.ticket_number,
+      channel: "telegram",
+      recipient_name: recipientName,
+      ...entry,
+    });
 
   const message = [
     `🚨 *DARURAT PENIPUAN DIGITAL — ${record.ticket_number}*`,
@@ -110,11 +109,7 @@ async function sendTelegramFamilyAlert(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: message,
-            parse_mode: "Markdown",
-          }),
+          body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: "Markdown" }),
           signal: AbortSignal.timeout(8000),
         }
       );
@@ -126,25 +121,16 @@ async function sendTelegramFamilyAlert(
       };
 
       if (tgRes.ok && tgJson.ok) {
-        const ref = `TG-${tgJson.result?.message_id ?? Date.now()}`;
-        return addDispatchLog({
-          case_id: record.id,
-          ticket_number: record.ticket_number,
-          channel: "telegram",
-          recipient_name: recipientName,
+        return log({
           delivery_mode: "telegram_live",
           status: "sent",
-          reference_number: ref,
+          reference_number: `TG-${tgJson.result?.message_id ?? Date.now()}`,
           payload: { chatId, message },
           response_summary: `Pesan darurat NYATA terkirim ke Telegram (${recipientName}). Message ID: ${tgJson.result?.message_id}.`,
         });
       }
 
-      return addDispatchLog({
-        case_id: record.id,
-        ticket_number: record.ticket_number,
-        channel: "telegram",
-        recipient_name: recipientName,
+      return log({
         delivery_mode: "telegram_live",
         status: "failed",
         reference_number: generateReferenceCode("TG-ERR"),
@@ -153,11 +139,7 @@ async function sendTelegramFamilyAlert(
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Koneksi Telegram gagal";
-      return addDispatchLog({
-        case_id: record.id,
-        ticket_number: record.ticket_number,
-        channel: "telegram",
-        recipient_name: recipientName,
+      return log({
         delivery_mode: "telegram_live",
         status: "failed",
         reference_number: generateReferenceCode("TG-ERR"),
@@ -168,15 +150,10 @@ async function sendTelegramFamilyAlert(
   }
 
   // Simulasi Telegram jika env belum diisi
-  const ref = generateReferenceCode("TG-SIM");
-  return addDispatchLog({
-    case_id: record.id,
-    ticket_number: record.ticket_number,
-    channel: "telegram",
-    recipient_name: recipientName,
+  return log({
     delivery_mode: "telegram_simulated",
     status: "sent",
-    reference_number: ref,
+    reference_number: generateReferenceCode("TG-SIM"),
     payload: { chatId: chatId || "(belum diisi)", message },
     response_summary: `Simulasi Telegram berhasil (isi TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID di .env.local untuk kirim nyata ke HP keluarga).`,
   });
@@ -188,20 +165,9 @@ export async function dispatchApprovedCase(
   originUrl: string
 ): Promise<DispatchLogRecord[]> {
   const tasks: Promise<DispatchLogRecord>[] = [];
-
-  if (channels.bank) {
-    tasks.push(postToMockAgency("bank", record, originUrl));
-  }
-  if (channels.iasc) {
-    tasks.push(postToMockAgency("iasc", record, originUrl));
-  }
-  if (channels.komdigi) {
-    tasks.push(postToMockAgency("komdigi", record, originUrl));
-  }
-  if (channels.telegram) {
-    tasks.push(sendTelegramFamilyAlert(record));
-  }
-
-  if (tasks.length === 0) return [];
+  if (channels.bank) tasks.push(postToMockAgency("bank", record, originUrl));
+  if (channels.iasc) tasks.push(postToMockAgency("iasc", record, originUrl));
+  if (channels.komdigi) tasks.push(postToMockAgency("komdigi", record, originUrl));
+  if (channels.telegram) tasks.push(sendTelegramFamilyAlert(record));
   return Promise.all(tasks);
 }

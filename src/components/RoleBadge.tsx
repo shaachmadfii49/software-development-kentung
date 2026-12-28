@@ -1,26 +1,18 @@
 import type { ActorType } from "@/types/scam";
 
+const AGENT = "bg-raised border border-line text-ink-secondary";
+const ROLES: Partial<Record<ActorType, { label: string; cls: string; dot: string }>> = {
+  ai_agent: { label: "AI Agent", cls: AGENT, dot: "bg-[#1d4ed8]" },
+  system: { label: "Sistem", cls: AGENT, dot: "bg-ink-muted" },
+};
+const PELAPOR = { label: "Pelapor", cls: "bg-positive-soft border border-positive-border text-positive", dot: "bg-positive" };
+
 export function RoleBadge({ actor }: { actor: ActorType }) {
-  if (actor === "ai_agent") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded bg-raised border border-line px-2 py-0.5 text-xs font-mono text-ink-secondary">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#1d4ed8]" />
-        AI Agent
-      </span>
-    );
-  }
-  if (actor === "system") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded bg-raised border border-line px-2 py-0.5 text-xs font-mono text-ink-secondary">
-        <span className="h-1.5 w-1.5 rounded-full bg-ink-muted" />
-        Sistem
-      </span>
-    );
-  }
+  const { label, cls, dot } = ROLES[actor] ?? PELAPOR;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-positive-soft border border-positive-border px-2 py-0.5 text-xs font-mono text-positive">
-      <span className="h-1.5 w-1.5 rounded-full bg-positive" />
-      Pelapor
+    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-mono ${cls}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {label}
     </span>
   );
 }
