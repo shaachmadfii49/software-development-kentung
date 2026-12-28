@@ -36,6 +36,7 @@ export default function RiwayatPage() {
   const [filter, setFilter] = useState<CaseStatus | "all">("all");
   const [query, setQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/cases")
@@ -49,6 +50,21 @@ export default function RiwayatPage() {
       )
       .finally(() => setLoading(false));
   }, []);
+
+  async function removeCase(item: ScamCaseRecord) {
+    if (!window.confirm(`Hapus kasus ${item.ticket_number} secara permanen? Data tidak bisa dikembalikan.`)) return;
+    setDeletingId(item.id);
+    try {
+      const res = await fetch(`/api/cases/${item.id}`, { method: "DELETE" });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || "Gagal menghapus kasus.");
+      setCases((prev) => prev.filter((c) => c.id !== item.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menghapus kasus.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -245,6 +261,16 @@ export default function RiwayatPage() {
                     <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
                 </div>
+                {item.status === "CANCELLED" && (
+                  <button
+                    type="button"
+                    onClick={() => removeCase(item)}
+                    disabled={deletingId === item.id}
+                    className="btn-press mt-2 inline-flex h-11 w-full items-center justify-center rounded-lg border border-signal-border text-sm font-medium text-signal hover:bg-signal-soft disabled:opacity-50"
+                  >
+                    {deletingId === item.id ? "Menghapus..." : "Hapus permanen"}
+                  </button>
+                )}
               </article>
             );
           })}
