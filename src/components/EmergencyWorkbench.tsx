@@ -684,49 +684,49 @@ export function EmergencyWorkbench({
     <div className="space-y-6 animate-enter">
       {!activeCase && !analyzing && (
         <header className="max-w-2xl space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-ink leading-[1.15]">
-            Tanggap darurat penipuan digital
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.05]">
+            Baru ditipu? Mulai dari sini.
           </h1>
           <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-            Unggah bukti transfer atau tangkapan layar chat. Sistem membaca bukti dan memeriksa database penipu, lalu menyusun surat PDF. Tidak ada yang dikirim sebelum Anda setujui.
+            Unggah bukti. Kami susun laporannya. Tidak ada yang dikirim sebelum Anda setujui.
           </p>
         </header>
       )}
 
-      <nav
-        aria-label="Tahapan laporan"
-        className="grid grid-cols-5 gap-1 sm:gap-2 rounded-xl border border-line bg-surface p-1.5 sm:p-2"
-      >
-        {STEPS.map((step) => {
-          const done = currentStep > step.num;
-          const current = currentStep === step.num;
-          return (
-            <div
-              key={step.num}
-              aria-current={current ? "step" : undefined}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-1 sm:px-3 min-h-11 py-1.5 text-xs sm:text-sm transition-colors ${
-                current
-                  ? "bg-raised text-ink font-medium"
-                  : done
-                    ? "text-positive"
-                    : "text-ink-muted"
-              }`}
-            >
-              <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-mono tabular-nums shrink-0 ${
-                  current
-                    ? "bg-ink text-surface"
-                    : done
-                      ? "bg-positive-soft border border-positive-border text-positive"
-                      : "bg-raised border border-line text-ink-muted"
-                }`}
+      <nav aria-label="Tahapan laporan" className="relative px-2">
+        <span aria-hidden className="absolute left-[10%] right-[10%] top-[11px] h-px bg-line-strong" />
+        <ol className="relative grid grid-cols-5 gap-2">
+          {STEPS.map((step) => {
+            const done = currentStep > step.num;
+            const current = currentStep === step.num;
+            return (
+              <li
+                key={step.num}
+                aria-current={current ? "step" : undefined}
+                className="flex min-w-0 flex-col items-center gap-2 text-center"
               >
-                {done ? <Check className="h-3 w-3" strokeWidth={2} /> : step.num}
-              </span>
-              <span className="truncate max-w-full">{step.label}</span>
-            </div>
-          );
-        })}
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full border-2 font-mono text-xs tabular-nums ${
+                    done
+                      ? "border-ink bg-ink text-surface"
+                      : current
+                        ? "border-caution bg-caution-soft text-caution"
+                        : "border-line-strong bg-surface text-ink-muted"
+                  }`}
+                >
+                  {done ? <Check className="h-3 w-3" strokeWidth={2} /> : step.num}
+                </span>
+                <span
+                  className={`max-w-full truncate text-xs sm:text-sm ${
+                    current ? "font-medium text-ink" : done ? "text-ink-secondary" : "text-ink-muted"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </nav>
 
       {error && (

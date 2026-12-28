@@ -1,46 +1,55 @@
 import type { Config } from "tailwindcss";
 
+// Golden Hour: tenang, tegas, mudah dibaca saat panik.
+// Latar sage-abu pucat, tinta hijau-hitam, merah untuk bahaya, emas untuk waktu yang tersisa.
 const config: Config = {
   content: ["./src/components/**/*.{ts,tsx}", "./src/app/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        canvas: "#f7f7f5",
-        surface: "#ffffff",
-        raised: "#f1f1ee",
+        canvas: "#E9ECE6",
+        surface: "#FBFCFA",
+        raised: "#DCE2DA",
         ink: {
-          DEFAULT: "#141413",
-          secondary: "#4a4a46",
-          muted: "#6d6d68",
+          DEFAULT: "#101D19",
+          secondary: "#33433D",
+          muted: "#4F5F59",
         },
         line: {
-          DEFAULT: "rgba(20, 20, 19, 0.09)",
-          strong: "rgba(20, 20, 19, 0.16)",
+          DEFAULT: "rgba(16, 29, 25, 0.16)",
+          strong: "rgba(16, 29, 25, 0.34)",
         },
         signal: {
-          DEFAULT: "#b91c1c",
-          hover: "#991b1b",
-          soft: "#fef2f2",
-          border: "rgba(185, 28, 28, 0.22)",
+          DEFAULT: "#C43118",
+          hover: "#A8270F",
+          soft: "#FBE7E2",
+          border: "rgba(196, 49, 24, 0.38)",
         },
         positive: {
-          DEFAULT: "#15803d",
-          soft: "#f0fdf4",
-          border: "rgba(21, 128, 61, 0.22)",
+          DEFAULT: "#1F7A55",
+          soft: "#DDF1E7",
+          border: "rgba(31, 122, 85, 0.38)",
         },
         caution: {
-          DEFAULT: "#a16207",
-          soft: "#fefce8",
-          border: "rgba(161, 98, 7, 0.24)",
+          DEFAULT: "#7A4E06",
+          soft: "#FBEFCF",
+          border: "rgba(122, 78, 6, 0.42)",
         },
       },
       fontFamily: {
-        sans: ["var(--font-ibm-plex-sans)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-ibm-plex-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
+        sans: ["var(--font-body)", "system-ui", "-apple-system", "sans-serif"],
+        // Nomor tiket dan nominal memakai huruf body dengan angka tabular.
+        mono: ["var(--font-body)", "ui-monospace", "monospace"],
+      },
+      borderRadius: {
+        md: "3px",
+        lg: "4px",
+        xl: "6px",
       },
       boxShadow: {
-        subtle: "0 1px 2px rgba(20, 20, 19, 0.05)",
-        float: "0 8px 24px rgba(20, 20, 19, 0.08)",
+        subtle: "none",
+        float: "0 0 0 1px rgba(16, 29, 25, 0.16)",
       },
     },
   },

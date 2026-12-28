@@ -4,14 +4,26 @@
 
 @layer base {
   :root {
-    --font-ibm-plex-sans: "IBM Plex Sans";
-    --font-ibm-plex-mono: "IBM Plex Mono";
+    --font-display: "Schibsted Grotesk";
+    --font-body: "Atkinson Hyperlegible";
   }
 
   html,
   body {
     @apply bg-canvas text-ink antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
 
   :focus-visible {
