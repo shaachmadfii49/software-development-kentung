@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Schibsted+Grotesk:wght@500;700&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="border-t border-line bg-surface mt-12">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-ink-muted">
             <p>
-              <span className="font-medium text-ink">Golden Hour</span> — Prototipe tanggap darurat penipuan digital (AI Agent · Sistem Deterministik · Pelapor)
+              <span className="font-medium text-ink">Golden Hour</span> adalah prototipe tanggap darurat penipuan digital. AI membaca bukti, sistem menghitung risiko, dan kamu yang menyetujui setiap pengiriman.
             </p>
             <p>
               Pengiriman ke bank, IASC, dan Komdigi memakai endpoint simulasi. Untuk kasus nyata, lapor juga ke kanal resmi terkait.
