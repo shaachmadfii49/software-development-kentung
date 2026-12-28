@@ -71,27 +71,41 @@ export default function RiwayatPage() {
   }
 
   return (
-    <div className="space-y-6 animate-enter">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-ink">
-            Riwayat kasus
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Daftar laporan yang telah diproses beserta nomor tiket, status izin, dan dokumen PDF
-          </p>
+    <div className="mx-auto w-full max-w-3xl space-y-5 animate-enter">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+              Riwayat kasus
+            </h1>
+            <p className="text-sm text-ink-secondary mt-1">
+              Lihat laporan yang sudah diproses, nomor tiket, dan status izin.
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="btn-press inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-signal hover:bg-signal-hover text-surface px-4 text-sm font-medium shrink-0"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            Buat laporan baru
+          </Link>
         </div>
-        <Link
-          href="/"
-          className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg bg-signal hover:bg-signal-hover text-surface px-4 text-sm font-medium shrink-0 self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.5} />
-          Laporan baru
-        </Link>
-      </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="relative">
+          <Search
+            className="h-4 w-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+            strokeWidth={1.5}
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nomor tiket atau rekening"
+            className="w-full h-11 rounded-xl border border-line-strong bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
           {STATUS_FILTERS.map(({ key, label }) => {
             const count =
               key === "all"
@@ -102,7 +116,8 @@ export default function RiwayatPage() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`btn-press h-8 rounded-lg px-3 text-xs font-medium border tabular-nums ${
+                aria-pressed={filter === key}
+                className={`btn-press inline-flex h-11 items-center rounded-full px-4 text-xs font-medium border tabular-nums sm:h-9 ${
                   filter === key
                     ? "bg-ink text-surface border-ink"
                     : "bg-surface text-ink-secondary border-line hover:bg-raised hover:text-ink"
@@ -113,20 +128,6 @@ export default function RiwayatPage() {
               </button>
             );
           })}
-        </div>
-
-        <div className="relative md:w-64">
-          <Search
-            className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari tiket atau rekening"
-            className="w-full h-9 rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-          />
         </div>
       </div>
 
@@ -144,18 +145,18 @@ export default function RiwayatPage() {
       )}
 
       {!loading && !error && cases.length === 0 && (
-        <div className="bg-surface border border-line rounded-2xl p-12 text-center space-y-3">
+        <div className="bg-surface border border-line rounded-2xl p-10 text-center space-y-3">
           <FileWarning
             className="h-8 w-8 text-ink-muted mx-auto"
             strokeWidth={1.5}
           />
           <h2 className="font-medium text-ink">Belum ada kasus tersimpan</h2>
           <p className="text-sm text-ink-secondary">
-            Buat laporan baru atau jalankan skenario simulasi di halaman Darurat
+            Buat laporan baru atau jalankan simulasi di halaman Darurat
           </p>
           <Link
             href="/"
-            className="btn-press inline-flex items-center gap-1.5 h-9 rounded-lg bg-ink text-surface px-4 text-xs font-medium mt-1"
+            className="btn-press inline-flex h-11 items-center gap-1.5 rounded-lg bg-ink text-surface px-4 text-sm font-medium"
           >
             Buka halaman Darurat
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -170,48 +171,43 @@ export default function RiwayatPage() {
       )}
 
       {!loading && filtered.length > 0 && (
-        <div className="divide-y divide-line border border-line rounded-2xl bg-surface overflow-hidden shadow-subtle">
+        <div className="space-y-3">
           {filtered.map((item) => {
             const rt = riskTone(item.risk_assessment.level);
             return (
-              <div
+              <article
                 key={item.id}
-                className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-canvas/60 transition-colors"
+                className="bg-surface border border-line rounded-2xl p-4 sm:p-5 shadow-subtle space-y-3"
               >
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => copyTicket(item.id, item.ticket_number)}
-                      className="btn-press inline-flex items-center gap-1.5 font-mono text-xs font-medium text-ink bg-raised border border-line px-2 py-0.5 rounded hover:border-ink tabular-nums"
-                      title="Salin nomor tiket"
-                    >
-                      {item.ticket_number}
-                      {copiedId === item.id ? (
-                        <Check
-                          className="h-3 w-3 text-positive"
-                          strokeWidth={2}
-                        />
-                      ) : (
-                        <Copy
-                          className="h-3 w-3 text-ink-muted"
-                          strokeWidth={1.5}
-                        />
-                      )}
-                    </button>
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded border ${statusTone(item.status)}`}
-                    >
-                      {statusLabel(item.status)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded tabular-nums ${rt.badge}`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full ${rt.dot}`} />
-                      {item.risk_assessment.level.toLowerCase()} {item.risk_assessment.score}
-                    </span>
-                  </div>
-                  <div className="font-medium text-ink text-sm tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyTicket(item.id, item.ticket_number)}
+                    className="btn-press inline-flex h-11 items-center gap-1.5 font-mono text-xs font-medium text-ink bg-raised border border-line px-3 rounded-lg hover:border-ink tabular-nums"
+                    title="Salin nomor tiket"
+                  >
+                    {item.ticket_number}
+                    {copiedId === item.id ? (
+                      <Check
+                        className="h-3.5 w-3.5 text-positive"
+                        strokeWidth={2}
+                      />
+                    ) : (
+                      <Copy
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </button>
+                  <span
+                    className={`text-xs font-medium px-2.5 py-1 rounded-md border ${statusTone(item.status)}`}
+                  >
+                    {statusLabel(item.status)}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="font-medium text-ink text-sm tabular-nums break-words">
                     {item.extracted_data.bankName || "Bank belum diketahui"}{" "}
                     <span className="font-mono text-ink-secondary">
                       {item.extracted_data.accountNumber || "(nomor belum lengkap)"}
@@ -219,32 +215,37 @@ export default function RiwayatPage() {
                     · {formatRupiah(item.extracted_data.amount)}
                   </div>
                   <p className="text-xs text-ink-muted tabular-nums">
-                    Pelapor: {item.victim_name || "-"} ·{" "}
-                    {formatDateTimeID(item.created_at)} · {item.ai_provider}
+                    Pelapor: {item.victim_name || "-"} · {formatDateTimeID(item.created_at)}
                   </p>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded tabular-nums ${rt.badge}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${rt.dot}`} />
+                    {item.risk_assessment.level.toLowerCase()} {item.risk_assessment.score}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-line">
                   <a
                     href={`/api/cases/${item.id}/pdf`}
                     download={`Laporan-GoldenHour-${item.ticket_number}.pdf`}
-                    className="btn-press inline-flex items-center gap-1.5 h-8 rounded-lg border border-line-strong bg-surface hover:bg-raised px-3 text-xs font-medium text-ink"
+                    className="btn-press inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface hover:bg-raised px-3 text-sm font-medium text-ink"
                   >
                     <Download
-                      className="h-3.5 w-3.5 text-ink-muted"
+                      className="h-4 w-4 text-ink-muted"
                       strokeWidth={1.5}
                     />
-                    PDF
+                    Unduh PDF
                   </a>
                   <Link
                     href={`/?case=${item.id}`}
-                    className="btn-press inline-flex items-center gap-1.5 h-8 rounded-lg bg-ink hover:bg-ink/90 px-3 text-xs font-medium text-surface"
+                    className="btn-press inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-ink hover:bg-ink/90 px-3 text-sm font-medium text-surface"
                   >
                     Detail
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
